@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "piccolo",
+  "version": "0.1.0",
+  "description": "Create editable XML diagrams and render them locally as SVG or PNG.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Piccolo",
+        "category": "Creativity",
+        "shortDescription": "Draw diagrams from XML",
+        "longDescription": "Draw flowcharts, wireframes and maps with clean or hand-drawn strokes. Keep the XML for edits and export a static image with Python.",
+        "logo": "./assets/icon.svg",
+        "composerIcon": "./assets/icon.svg",
+        "defaultPrompt": "Draw a diagram of a review process and give me the editable XML and SVG."
+      }
+    }
+  }
+}

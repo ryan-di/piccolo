@@ -1,0 +1,56 @@
+"""Check layout, bindings, CLI execution and rejected input."""
+from pathlib import Path
+from subprocess import run
+from tempfile import TemporaryDirectory
+import sys
+import xml.etree.ElementTree as ET
+
+cli = Path(__file__).with_name('piccolo.py').resolve()
+with TemporaryDirectory() as d:
+    src,out = Path(d)/'in.xml',Path(d)/'out.svg'
+
+    def call(xml,ok=True,style=()):
+        src.write_text(xml,encoding='utf8')
+        r = run([sys.executable,'-I','-S','-B',cli,src,out,*style],capture_output=True)
+        assert (r.returncode==0)==ok and b'Traceback' not in r.stderr, r.stderr
+        if ok:
+            return ET.parse(out).getroot()
+
+    for p in (cli.parents[1]/'examples').glob('*.xml'):
+        call(p.read_text(encoding='utf8'))
+    flow = (cli.parents[1]/'examples/flow.xml').read_text(encoding='utf8')
+    def points(svg):
+        return [(e.text,e.get('x'),e.get('y'),e.get('transform'))
+                for e in svg if e.tag.endswith('}text') or 'rotate' in e.get('transform','')]
+    clean = points(call(flow))
+    for name in ['pen','board']:
+        result = call(flow,style=[name])
+        assert points(result)==clean and result.find('.//{*}use') is not None
+        assert ET.tostring(result)==ET.tostring(call(flow,style=[name]))
+    arrow = call('<g s="64 30" bg="fff"><a pen="369 3 6">22,15 32,15</a></g>',style=['board'])
+    assert arrow[2].get('fill')=='#fff' and len(arrow)==5
+    assert 'stroke-dasharray' not in arrow[-1].attrib and arrow[-1].get('d').count('M')==2
+    assert len(call('<g s="20 20"/>',style=['board']))==2
+    assert call('<g s="20 20" bg="eef2fc"/>',style=['board'])[2].get('fill')=='#eef2fc'
+    call(flow,False,['unknown'])
+    for w in (200,300):
+        root = call(f'''<row s="{w} 60" gap="40" pad="10">
+        <def name="n" as="box" s="* *"/><def name="m" as="n" bg="fff"/>
+        <n id="x"/><m id="y"/><a id="e" via="x">x.e y.w</a>
+        <t align="center" at="e.p1 0,-5 s">&amp;</t></row>''')
+        assert float(root[0].get('width')) == (w-60)/2
+        assert root[-1].text == '&' and float(root[-1].get('x')) == w/2
+    for bad in ('<!DOCTYPE g><g/>','<g>', '<row typo="1"/>', '<g s="9000 2"/>',
+                '<row><t id="x"/><t id="x"/></row>', '<script/>', '<l>0,0 missing</l>',
+                '<t ink="url(x)">a</t>', '<path>M0 0L4</path>', '<o s="NaN"/>'):
+        call(bad if bad[0:2] in ('<!','<g') else f'<row s="10 10">{bad}</row>',False)
+    if '--png' in sys.argv:
+        png = out.with_suffix('.png')
+        for style in ('clean','pen','board'):
+            svg = call(flow,style=[style])
+            run([sys.executable,'-I','-B',cli,src,png,style],check=True)
+            header = png.read_bytes()[:24]
+            assert header[:8]==b'\x89PNG\r\n\x1a\n'
+            assert [int.from_bytes(header[i:i+4],'big') for i in (16,20)]==[
+                int(svg.get(k)) for k in ('width','height')]
+print('Piccolo checks passed')

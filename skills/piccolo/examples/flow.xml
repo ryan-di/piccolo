@@ -1,0 +1,14 @@
+<g s="702 330" bg="f6f7f3" ink="153c3b" fs="21">
+  <def name="step" as="box" s="156 66" r="12" pen="none" bg="d7ebe6"/>
+  <def name="go" as="a" pen="24695f 3"/>
+  <b at="42,28" fs="29">Where does a return go?</b>
+  <row at="42,86" gap="76">
+    <step id="in">Inspect</step><d id="ok" s="154 112" bg="ffdfa6" pen="none">Intact?</d>
+    <step id="yes">Restock</step>
+    <go>in.e ok.w</go><go>ok.e yes.w</go>
+  </row>
+  <step id="no" at="yes.s 0,52 n" bg="f4d7cd">Repair</step>
+  <a id="line" pen="ab563d 3">ok.s 351,260 no.w</a>
+  <t at="line.p1 22,-12 sw" fs="17" ink="993d28">No</t>
+  <t at="ok.e 38,-12 s" fs="17">Yes</t>
+</g>

@@ -1,0 +1,8 @@
+<g s="490 190" bg="f3f6ee" ink="144f4b">
+  <path bg="cce7e4" pen="none">M0 95Q140 172 264 116T490 98V190H0Z</path>
+  <l id="walk" pen="166f65 5">44,136 154,72 266,113 418,65</l>
+  <def name="dot" as="o" s="16 16" bg="ffc570" pen="144f4b 3"/>
+  <dot at="walk.p0 c"/><dot at="walk.p1 c"/><dot at="walk.p3 c"/>
+  <t at="walk.p0 0,12 n">Pier</t><b at="walk.p1 0,-14 s">Lookout</b>
+  <t at="walk.p3 0,-14 s">Lighthouse</t>
+</g>
