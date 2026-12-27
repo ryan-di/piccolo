@@ -1,0 +1,74 @@
+# Piccolo
+
+Write a diagram as compact XML and render it locally to SVG or PNG. Piccolo supports nested layouts, free placement, anchors, routed arrows and custom SVG paths. Keep the XML to edit the drawing later.
+
+![A returns flowchart rendered with Piccolo's board preset](assets/flow.png)
+
+The [flowchart source](skills/piccolo/examples/flow.xml) uses a row for the main path and a relative anchor for the repair branch. The [trail map](skills/piccolo/examples/trail.xml) positions labels on individual line vertices.
+
+## Run the CLI
+
+Use Python 3.10 or newer. From the repository root, change to the skill directory. If you extracted the standalone skill, start in the directory containing `SKILL.md` and skip the first command.
+
+```sh
+cd skills/piccolo
+python3 scripts/piccolo.py examples/flow.xml flow.svg board
+python3 scripts/piccolo.py examples/trail.xml trail.svg pen
+```
+
+SVG needs only Python’s standard library. For PNG, use a virtual environment and add the optional rasterizer.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install resvg-py==0.6.0
+python scripts/piccolo.py examples/flow.xml flow.png board
+```
+
+On Windows, use `py -3` in place of `python3` and activate with `.venv\Scripts\Activate.ps1` in PowerShell. Keep virtual environments out of any skill or plugin you distribute.
+
+The output filename sets the format. Choose a new file since the renderer replaces an existing output. The optional final argument selects the style.
+
+| Style | Appearance |
+| --- | --- |
+| `clean` | Default. Precise geometry and system text. |
+| `pen` | Paired curves, light hatching and handwritten labels. |
+| `board` | Variable-width strokes, open arrowheads and solid fills. No automatic grid. |
+
+## Install as a skill
+
+**Codex.** Copy the complete [skill directory](skills/piccolo/) to `~/.agents/skills/piccolo` for one user, or to `.agents/skills/piccolo` in a project. Confirm that `SKILL.md` sits directly inside that folder. Use `/skills` to find it or type `$piccolo` in a prompt. See [OpenAI’s skill guide](https://learn.chatgpt.com/docs/build-skills).
+
+**ChatGPT.** Where enabled, open Skills, choose Add and upload the standalone skill ZIP. Alternatively, use the skills-only plugin ZIP with Add ZIP file under Plugins on the web. Choose one method to avoid duplicate listings. Select Piccolo with `@`. File execution requires a session with Python access. Availability depends on account and workspace settings. See [Skills in ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt) and [Plugins in ChatGPT](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt).
+
+Try asking “Draw the steps from order to delivery with a branch for backorders. Use board style and return both the XML and the SVG.”
+
+To package the standalone skill, ZIP the `piccolo` folder under `skills/`. For a [portable plugin](https://developers.openai.com/plugins/build/plugins), ZIP `plugin.json`, `assets/icon.svg` and `skills/piccolo/` at their repository-relative paths. Include only the listed files and the skill’s contents. Rendering runs locally and needs no MCP server, API key or browser.
+
+## Author XML
+
+```xml
+<row pad="24" gap="64" bg="fff">
+  <def name="stage" as="box" bg="d6f4ec" r="10" pad="14"/>
+  <stage id="a">Draft</stage>
+  <stage id="b">Review</stage>
+  <a>a.e b.w</a>
+</row>
+```
+
+The arrow runs from the east edge of Draft to the west edge of Review. Use [the syntax guide](skills/piccolo/SKILL.md) for pins, size rules and shared styles. Omit the root background for transparency. Label widths are estimates. Break long lines with `|` and inspect the result at the intended size. Routes use your points and do not avoid obstacles automatically.
+
+The sketch styles draw common Latin letters as reusable outlines and retain invisible source text in SVG. Unsupported lines and clean labels use system fonts. Results can vary with available fonts and rasterizer versions. Review untrusted input before rendering. Piccolo rejects declarations, DTDs and oversized canvases, and accepts up to 256 KiB of UTF-8 XML.
+
+## Check the installation
+
+From the skill directory run `python3 scripts/test.py` to test SVG, layout, anchors, deterministic output and rejected inputs. With the PNG dependency available, run `python scripts/test.py --png` to also render all three PNG styles and check their dimensions.
+
+## Third-party notices
+
+- Piccolo Pen contains modified outlines from [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand) under the [SIL Open Font License 1.1](skills/piccolo/assets/pen-OFL.txt).
+- Piccolo Board contains modified outlines from [Architects Daughter](https://github.com/google/fonts/tree/main/ofl/architectsdaughter) under the [SIL Open Font License 1.1](skills/piccolo/assets/board-OFL.txt).
+- Both subsets use compressed vector paths with rounded coordinates, a reduced character set and added directional arrows. The font notices accompany the assets and are also embedded in sketch SVGs.
+- The optional [resvg-py 0.6.0](https://pypi.org/project/resvg-py/0.6.0/) package declares the MIT license. Install it separately for PNG. Python is also provided separately under its [own license](https://docs.python.org/3/license.html).
+
+These notices cover the named components only. This distribution includes no separate software license for Piccolo’s original code.
