@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- Add centered side-relative connector pins such as `check.w30` and `check.w70`. Percentages 25–75 follow the resolved edge after wrapping and layout. Prefer side centers for single arrivals; use distinct pins in approach order for multiple arrivals. Keep intentional corners and manual routes available.
+- Add connection, placement and reflow checks and document the compact syntax. No new dependencies.
+
 ## 0.3.0
 
 - Add opt-in `wrap240` for text, bold text and boxes in board2 and boardwide. Set an outer width and let the bundled font determine the height. XML accepts `wrap="240"`.

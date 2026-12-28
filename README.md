@@ -59,7 +59,7 @@ step.b 400,170c green:Review
 a:a.e b.w
 ```
 
-Follow the [short skill guide](skills/piccolo/SKILL.md) and [full reference](skills/piccolo/REFERENCE.md). The .pic notation supports reusable styles, anchored positions, flow groups and manual routes. The default board2 rendering has improved lettering and tracking.
+Follow the [short skill guide](skills/piccolo/SKILL.md) and [full reference](skills/piccolo/REFERENCE.md). The .pic notation supports reusable styles, anchored positions, flow groups and manual routes. Use side centers for single arrivals and side-relative pins such as `node.w30` and `node.w70` for multiple arrivals on a box. The default board2 rendering has improved lettering and tracking.
 
 ### Wrap a label and reflow the diagram
 

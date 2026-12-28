@@ -263,7 +263,18 @@ class Node:
             check(key in ids and not side.startswith('p'), f'unknown {s}, check vertex index or define id earlier')
             check(not dot or side, f'missing compass pin after {s}')
             u,v,m,n = ids[key]
-            dx,dy = pin(side or 'c',m,n)
+            # Connector percentages run down or right along the resolved bounds.
+            if t in ('a','l') and (port := re.fullmatch(r'([nsew])([0-9]+)', side)):
+                edge, digits = port.groups()
+                check(len(digits)==2 and 25 <= int(digits) <= 75,
+                      f'use a side percentage from 25 to 75, e.g. {key}.{edge}30')
+                dx,dy = pin(edge,m,n)
+                if edge in 'we':
+                    dy = n*int(digits)/100
+                else:
+                    dx = m*int(digits)/100
+            else:
+                dx,dy = pin(side or 'c',m,n)
             return u+dx,v+dy
 
         if t == 'path':

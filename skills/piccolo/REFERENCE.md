@@ -34,7 +34,20 @@ t20 @b.s/0,20/n:Result: ready
 
 Use t and b for text and bold text. Append integer sizes to those two commands or set f20. Shapes box, d and o center a label. A position like 130,80 uses the top left of the object relative to the parent’s padded origin. Add c for its center or a compass pin such as nw or s. Use @a.e/14,0/w for the west edge at a 14px offset from an earlier node’s east edge. Set size with 140x60. A dash hugs content and a star fills remaining space. In row or col, omit the position for automatically flowing children. Use gap12, pad8 and align=center, start or end. Explicitly placed children and marks skip flow.
 
-Use l for polylines and a for arrows. Enter at least two points after the colon. Separate x and y with a comma and points with spaces. Write `l:76,270 184,242`. Bare numbers like `l:76 270 184 242` fail. You can mix coordinates with earlier IDs, pins and zero-based vertices such as edge.p1. Add bends explicitly or use via=x or via=y with two endpoints for a midpoint route. Route manually around labels and borders, and give converging arrows separate tips. Later nodes paint on top.
+Use l for polylines and a for arrows. Enter at least two points after the colon. Separate x and y with a comma and points with spaces. Write `l:76,270 184,242`. Bare numbers like `l:76 270 184 242` fail. You can mix coordinates with earlier IDs, pins and zero-based vertices such as edge.p1. Add bends explicitly or use via=x or via=y with two endpoints for a midpoint route. Route manually around labels and borders.
+
+Aim at side centers (`node.w`, `node.e`, `node.n`, `node.s`). For two arrivals on a box, use separate pins in approach order.
+
+```
+460x240
+box.web 20,40 140x48 blue:Online store
+box.app 20,152 140x48 blue:Mobile app
+box.check 270,76 160x88 green:Validate
+a via=x:web.e check.w30
+a via=x:app.e check.w70
+```
+
+On `a` and `l`, append an integer from 25 to 75 to a side. Percentages run top to bottom on west/east and left to right on north/south. They follow the final bounding rectangle after layout. Use plain side centers for diamonds and ellipses. For three arrivals on a tall box, try `w25`, `w`, `w75`. Check tip spacing at export size. If crowded, enlarge the side or use another side. Repeating a pin puts tips at the same point. If midpoint bends overlap, use direct lines or distinct bends. Explicit corners, coordinates and bends stay as written. Later nodes paint on top.
 
 Use path for SVG path data starting with M or m. Each number must be finite and within ±100000. Use one comma or whitespace between coordinates, or compact SVG forms such as `M1e1 20l30-5`. Arc flags are single digits 0 or 1. An extra comma like `path:M10,,15L80 15` is invalid. A path may be translated but cannot have its own ID. Replace `path.wave` with a sized named group and indent the path inside it. Anchors follow the group rectangle.
 
