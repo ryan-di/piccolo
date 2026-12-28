@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Add graphite, wash, editorial, blueprint and modern styles with measured wrapping. The default remains board2.
+- Add colored pencil with variable pressure, tapered strokes and directional shading. Filled paths in wash and pencil can fade toward a chosen edge.
+- Add four outline subsets, compress all six faces losslessly and decode glyphs on demand. Include the five complete font notices in one file.
+- Add short illustration and wireframe guides and a reproducible standalone skill builder. The repository retains the test suite. Runtime dependencies are unchanged.
+
 ## 0.3.1
 
 - Add centered side-relative connector pins such as `check.w30` and `check.w70`. Percentages 25–75 follow the resolved edge after wrapping and layout. Prefer side centers for single arrivals; use distinct pins in approach order for multiple arrivals. Keep intentional corners and manual routes available.

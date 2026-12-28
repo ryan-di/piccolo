@@ -10,7 +10,10 @@ GROUP = ('row', 'col', 'g')
 MARK = ('l', 'a', 'path')
 SHAPE = ('box', 'o', 'd')
 TAGS = GROUP + MARK + SHAPE + ('t', 'b')
-KEYS = 'id at s bg r pen ink fs pad align gap via wrap'.split()
+KEYS = 'id at s bg r pen ink fs pad align gap via wrap fade p shade'.split()
+CURATED = ('graphite','wash','editorial','blueprint','modern')
+MEASURED = ('board2','boardwide') + CURATED + ('pencil',)
+STYLES = ('clean','pen','board') + MEASURED
 PORTS = 'nw n ne w c e sw s se'.split()
 
 
@@ -41,18 +44,22 @@ SPACE = re.compile(r'[ \t\r\n]*')
 ARITY = dict(M=2, L=2, H=1, V=1, C=6, S=4, Q=4, T=2, A=7, Z=0)
 
 
-def validate_path(d):
+def validate_path(d, record=None):
     check(d and d[0] in 'Mm', 'path must start with M or m and a coordinate pair')
-    i, op = 0, ''
+    i, op, cmd = 0, '', ''
     while i < len(d):
         explicit = d[i] in 'MmLlHhVvCcSsQqTtAaZz'
         if explicit:
-            op = d[i].upper()
+            cmd = d[i]
+            op = cmd.upper()
             i = SPACE.match(d, i+1).end()
             if op == 'Z':
+                if record is not None:
+                    record(cmd, [])
                 continue
         elif op == 'Z':
             raise ValueError(f'path character {i+1}: expected a command after Z')
+        args = [] if record is not None else None
         for j in range(ARITY[op]):
             # No comma immediately after a command. At most one between
             # arguments, including the start of an implicit repeated set.
@@ -63,14 +70,22 @@ def validate_path(d):
             if op == 'A' and j in (3, 4):
                 # Flags are single characters, even in packed forms like 0110.
                 check(i < len(d) and d[i] in '01', f'path character {i+1}: arc flag must be 0 or 1')
+                if args is not None:
+                    args.append(int(d[i]))
                 i += 1
             else:
                 token = NUMBER.match(d, i)
                 if not token:
                     raise ValueError(f'path character {i+1}: expected number {j+1} of {ARITY[op]} for {op}')
                 check(abs(float(token[0])) <= 100000, f'path character {i+1}: number outside ±100000')
+                if args is not None:
+                    args.append(float(token[0]))
                 i = token.end()
             i = SPACE.match(d, i).end()
+        if record is not None:
+            record(cmd, args)
+            if op=='M':
+                cmd='l' if cmd.islower() else 'L'
 
 
 class SourceError(ValueError):
@@ -104,6 +119,23 @@ def width(line):
     # Approximate sans advances in em. No platform font lookup in layout.
     return sum(.29 if c in " ilI.,:!|'jt" else .9 if c in 'MW@mw' else
                1 if ord(c) > 10000 else .69 if c.isupper() else .56 for c in line)
+
+
+def path_options(tag,attrs):
+    if 'shade' in attrs:
+        a = attrs['shade']
+        check(tag=='path' and attrs.get('bg','none')!='none' and
+              (a=='flat' or (re.fullmatch('-?[0-9]{1,3}',a) and abs(int(a))<=180)),
+              'shade requires a filled path and degrees -180..180 or flat')
+        check(a!='flat' or 'fade' not in attrs,'omit fade with shade=flat')
+    if 'p' in attrs:
+        v = attrs['p']
+        check(tag=='path' and re.fullmatch('[0-9]{2,12}',v) and v.strip('0') and
+              attrs.get('pen','').split()[:1]!=['none'] and len(attrs.get('pen','').split())<3,
+              'p needs 2..12 pressure digits with some ink on an undashed path')
+    if 'fade' in attrs:
+        check(tag=='path' and attrs.get('bg','none')!='none' and attrs['fade'] in ('n','s','e','w'),
+              'fade=n/s/e/w requires a filled path')
 
 
 def wrap_width(tag, attrs):
@@ -153,6 +185,7 @@ class Node:
         self.ink = a.get('ink', ink)
         color(self.ink)
         check(t in ('a','l') or 'via' not in a, 'via only on a or l')
+        path_options(t,a)
         self.pad = p = num(a.get('pad', 0))
         self.gap = num(a.get('gap', 0))
         self.axis = k = int(t == 'col')
@@ -161,6 +194,10 @@ class Node:
         self.text = (e.text or '').strip()
         align = a.get('align', 'center' if t in SHAPE + ('row',) else 'start')
         check(align in ('start','center','end'), f'bad align={align}')
+        # A preset may select different outline faces for headings and labels.
+        self.weight = getattr(metrics,'weight',2)
+        if t not in GROUP and hasattr(metrics,'select'):
+            metrics = metrics.select(self.fs,t=='b')
         self.metrics = metrics
         self.align = ('start','center','end').index(align) / 2
         size = a.get('s', '-').split()
@@ -170,7 +207,7 @@ class Node:
         self.reflow = 'wrap' in a
         if self.reflow:
             w = wrap_width(t, a)
-            check(metrics, 'wrap requires board2 or boardwide')
+            check(metrics, 'wrap requires board2, boardwide or a curated preset')
             self.size = [str(w), '-']
             self.lines = list(wrap_lines(self.lines or [''], w-2*p, metrics, self.fs, t=='b', self.line))
         self.leading = (1.54 if len(self.lines)>1 else 1.32) if metrics else 1.2
@@ -245,7 +282,9 @@ class Node:
         pen = a.get('pen', self.ink if t in SHAPE + MARK else 'none').split()
         check(1 <= len(pen) <= 3, 'use pen="color [width [dash]]"')
         stroke = color(pen[0])
-        sw = num(pen[1] if len(pen)>1 else 2)
+        sw = num(pen[1] if len(pen)>1 else self.weight)
+        if 'p' in a:
+            check(sw>0,'p needs positive stroke width')
         style = {'fill':color(a.get('bg','none')), 'stroke':stroke, 'stroke-width':sw}
         if len(pen)==3:
             style['stroke-dasharray'] = num(pen[2], .1)
@@ -279,7 +318,8 @@ class Node:
 
         if t == 'path':
             validate_path(self.text)
-            draw('path', d=self.text, transform=f'translate({x} {y})')
+            draw('path', d=self.text, transform=f'translate({x} {y})',
+                 **{'_'+k:a[k] for k in ('fade','p','shade') if k in a})
             return
         if t in MARK:
             pts = [point(s) for s in self.text.split()]
@@ -380,6 +420,9 @@ class Node:
 def render(data, style='clean', *, lines=None):
     check(len(data.encode())<=262144 and '<!' not in data and '<?' not in data and '\0' not in data,
           'use plain XML up to 256 KiB, no DTD, comments, declarations or processing instructions')
+    if style == 'watercolor':
+        style = 'wash'
+    check(style in STYLES, 'choose ' + ', '.join(STYLES))
     root = ET.fromstring(data)
     check(root.tag in GROUP, 'root must be row, col or g')
     check(sum(1 for _ in root.iter())<=4096, 'limit 4096 elements')
@@ -388,6 +431,13 @@ def render(data, style='clean', *, lines=None):
         # exclude DTDs, comments, CDATA and processing instructions.
         lines = (i for i, row in enumerate(re.split(r'\r\n?|\n', data), 1) for _ in re.finditer(r'<(?!/)', row))
     locations = dict(zip(root.iter(), lines))
+    for e in root.iter():
+        if 'fade' in e.attrib:
+            with located(locations[e]):
+                check(style in ('wash','pencil'), 'fade requires the wash preset or pencil')
+        if 'p' in e.attrib or 'shade' in e.attrib:
+            with located(locations[e]):
+                check(style=='pencil','p and shade require the pencil preset')
     defs = {}
     for e in root.iter('def'):
         with located(locations[e]):
@@ -398,20 +448,24 @@ def render(data, style='clean', *, lines=None):
                   f'bad def {name}, use unique name and an earlier tag for as')
             check(not (a.keys()-KEYS) and 'id' not in a, f'bad attributes on def {name}')
             defaults = base | a
+            path_options(t,defaults)
             if 'wrap' in defaults:
                 wrap_width(t, defaults)
-                check(style in ('board2','boardwide'), 'wrap requires board2 or boardwide')
+                check(style in MEASURED, 'wrap requires board2, boardwide or a curated preset')
             defs[name] = t,defaults
     metrics = legacy = None
     if style != 'clean':
-        check(style in ('pen','board','board2','boardwide'), 'choose clean, pen, board, board2 or boardwide')
         if str(Path(__file__).resolve().parent) not in sys.path:
             sys.path.insert(0,str(Path(__file__).resolve().parent))
-        from sketch import lettering, legacy_vertical, paint
+        from sketch import lettering, legacy_vertical, paint, Typography
+        from presets import PRINT
         if style in ('board','pen'):
             legacy = legacy_vertical(style)
+        elif style in PRINT:
+            metrics = Typography(style)
+            root.attrib.setdefault('ink', PRINT[style].ink)
         else:
-            metrics = lettering(style)
+            metrics = lettering({'pencil':'board2', 'wash':'board2', 'graphite':'boardwide'}.get(style, style))
     with located(locations[root]):
         tree = Node(root,defs,metrics=metrics,locations=locations)
     w,h = map(math.ceil,tree.wh)
@@ -423,12 +477,18 @@ def render(data, style='clean', *, lines=None):
         tree.paint(svg,{},0,0,legacy)
     if style != 'clean':
         paint(svg, style, width, metrics)
+        if style=='pencil':
+            from pencil import finish
+            finish(svg, validate_path)
+        if style in ('wash','graphite'):
+            from wash import finish
+            finish(svg, style)
     return ET.tostring(svg,encoding='unicode')
 
 
 if __name__=='__main__':
     if len(sys.argv) not in (3,4):
-        sys.exit('usage: piccolo.py input.xml out.svg|out.png [clean|pen|board|board2|boardwide]')
+        sys.exit('usage: piccolo.py input.xml out.svg|out.png [style] '+'|'.join(STYLES))
     src,out = map(Path,sys.argv[1:3])
     try:
         check(src.resolve()!=out.resolve() and not (out.exists() and src.samefile(out)) and out.suffix in ('.svg','.png'), 'choose a separate .svg or .png')

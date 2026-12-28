@@ -1,6 +1,6 @@
 """Optional, deterministic paint pass over Piccolo's already positioned elements."""
 from functools import lru_cache
-import gzip
+import zlib
 import math
 import random
 import struct
@@ -8,15 +8,50 @@ from pathlib import Path
 from xml.etree.ElementTree import SubElement as add
 
 
-def glyphs(raw):
-    # One 1/144-em outline per character. Seven opcodes, then biased coordinates.
-    pos = 0
-    while pos < len(raw):
-        code,advance,n = struct.unpack_from('>HBH',raw,pos)
-        pos += 5
-        yield chr(code),(advance,' '.join('MLQHVZC'[v] if v < 7 else str(v-69)
-                                        for v in raw[pos:pos+n]))
-        pos += n
+ASSETS = Path(__file__).resolve().parents[1]/'assets'
+
+
+@lru_cache(maxsize=1)
+def licenses_text():
+    parts = (ASSETS/'OFL.txt').read_text(encoding='utf-8').split('=== ')
+    return dict(section.split(' ===\n',1) for section in parts[1:])
+
+
+class Face:
+    """Index a face once. Decode and cache just the glyphs a drawing uses."""
+    def __init__(self, data):
+        header, size = struct.unpack_from('>HH',data)
+        i, j = 4+header, 4+header+size
+        self.entries = {}
+        self.ready = {}
+        for cp, width, n, m in struct.iter_unpack('>HBBH',data[4:i]):
+            self.entries[chr(cp)] = width, data[i:i+n], data[j:j+m]
+            i += n
+            j += m
+
+    def __contains__(self,c):
+        return c in self.entries
+
+    def __getitem__(self,c):
+        if c not in self.ready:
+            width, ops, offsets = self.entries[c]
+            xy, parts, i = [0,0], [], 0
+            for op in ops:
+                if op!=7:  # An implicit lineto has no letter in the SVG.
+                    parts.append('MLQHVZC'[op])
+                axis = int(op==4)
+                for _ in range((2,2,4,1,1,0,6,2)[op]):
+                    xy[axis] = (xy[axis]+offsets[i]) & 255
+                    parts.append(str(xy[axis]-69))
+                    axis ^= 1
+                    i += 1
+            self.ready[c] = width, ' '.join(parts)
+        return self.ready[c]
+
+
+@lru_cache(maxsize=6)
+def load_face(name):
+    return Face(zlib.decompress((ASSETS/(name+'.z')).read_bytes()))
 
 
 def rgb(c):
@@ -25,11 +60,6 @@ def rgb(c):
 
 def mix(c, other, t):
     return '#' + bytes(round(a+(b-a)*t) for a,b in zip(rgb(c),rgb(other))).hex()
-
-
-@lru_cache(maxsize=2)
-def load_face(file):
-    return dict(glyphs(gzip.decompress(file.read_bytes())))
 
 
 @lru_cache(maxsize=1024)
@@ -83,7 +113,7 @@ def legacy_scale(pen, size, bold):
 
 
 def legacy_vertical(style):
-    font = load_face(Path(__file__).resolve().parents[1]/'assets'/(style+'.gz'))
+    font = load_face(style)
     def measure(s, size, bold):
         if any(c not in font for c in s):
             return None
@@ -92,15 +122,41 @@ def legacy_vertical(style):
     return measure
 
 
+class Typography:
+    # The same selector serves layout, wrapping and paint.
+    def __init__(self, style):
+        from presets import PRINT
+        self.style = style
+        self.weight = PRINT[style].weight
+        self.faces = {}
+
+    def select(self, size, bold):
+        face = 'heavy' if bold else 'sans'
+        if self.style=='editorial' and bold and size>=28:
+            face = 'serif'
+        if self.style=='blueprint':
+            face = 'mono'
+        if face not in self.faces:
+            self.faces[face] = lettering(face)
+        return self.faces[face]
+
+
 def lettering(style):
     # The same native advances set both flow sizes and painted anchors.
     narrow = style=='board2'
-    face = 'pen' if narrow else 'board'
-    path = Path(__file__).resolve().parents[1]/'assets'
-    font = load_face(path/(face+'.gz'))
+    face = {'board2':'pen', 'boardwide':'board'}.get(style,style)
+    font = load_face(face)
     def run(s, size, bold):
         if any(c not in font for c in s):
             return None
+        if face in ('sans','heavy','serif','mono'):
+            # Units in the compact font files are 1/144 em.
+            step = 1 if face=='sans' and size<20 else 0
+            sy = size/144
+            sx = sy*(.89 if face=='mono' else 1)
+            weight = (3.6 if bold else .35) if face=='mono' else .45
+            span = sum(font[c][0] for c in s)+step*max(0,len(s)-1)
+            return span*sx, step, sx, sy, weight
         # A little more space and weight at caption sizes.
         small = max(0,min(1,(28-size)/10))
         step = (4 if narrow else 6) + round(2*small)
@@ -122,22 +178,32 @@ def lettering(style):
             pos += advance + step
         return (left-weight/2)*sx, (right+weight/2)*sx
     run.horizontal = horizontal
-    run.vertical, run.baseline = vertical, 46 if narrow else 44
+    run.vertical = vertical
+    run.baseline = {'pen':46, 'board':44, 'serif':42}.get(face,46)
     run.font,run.face = font,face
     return run
 
 
 def paint(svg, preset, width, metrics=None):
-    pen = preset=='pen'
-    path = Path(__file__).resolve().parents[1]/'assets'
-    if metrics:
-        preset,font = metrics.face,metrics.font
+    pencil = preset=='pencil'
+    graphite = preset=='graphite'
+    pen = preset=='pen' or graphite
+    flat = isinstance(metrics,Typography)
+    wash = preset=='wash'
+    if flat:
+        from presets import crisp
+    elif metrics:
+        preset = metrics.face
     else:
-        font = load_face(path/(preset+'.gz'))
+        legacy_font = load_face(preset)
     src = list(svg)
     del svg[:]
     svg.set('xmlns:xlink','http://www.w3.org/1999/xlink')
-    add(svg,'metadata').text = (path/(preset+'-OFL.txt')).read_text(encoding='utf-8')
+    if flat:
+        licenses = sorted({'sans' if f=='heavy' else f for f in metrics.faces})
+    else:
+        licenses = [preset]
+    add(svg,'metadata').text = '\n'.join(licenses_text()[f] for f in licenses)
     defs = add(svg,'defs')
     seen = set()
     if pen:
@@ -147,18 +213,20 @@ def paint(svg, preset, width, metrics=None):
 
     def label(el):
         s = el.text or ''
+        size = float(el.get('font-size'))
+        bold = el.get('font-weight')=='bold'
+        face = metrics.select(size,bold) if flat else metrics
+        font = face.font if face else legacy_font
         if not s or any(c not in font for c in s):
             if s and metrics:
                 import sys
                 print('warning: line uses system font, verify glyph coverage before export',file=sys.stderr)
             svg.append(el)
             return
-        size = float(el.get('font-size'))
-        bold = el.get('font-weight')=='bold'
         x,y = map(float,(el.get('x'),el.get('y')))
         if metrics:
-            extent, step, sx, sy, weight = metrics(s,size,bold)
-            y += metrics.baseline*sy - .35*size
+            extent, step, sx, sy, weight = face(s,size,bold)
+            y += face.baseline*sy - .35*size
         else:
             span = sum(font[c][0] for c in s)
             sy, weight, shift = legacy_scale(pen, size, bold)
@@ -174,10 +242,10 @@ def paint(svg, preset, width, metrics=None):
         for c in s:
             advance,d = font[c]
             if d:
-                key = 'u'+str(ord(c))
-                if c not in seen:
+                key = (face.face if flat else 'u')+str(ord(c))
+                if key not in seen:
                     add(defs,'path',id=key,d=d)
-                    seen.add(c)
+                    seen.add(key)
                 add(group,'use',{'xlink:href':'#'+key,'x':str(pos)})
             pos += advance + step
         # Keep source text and anchors for extraction.
@@ -279,7 +347,19 @@ def paint(svg, preset, width, metrics=None):
                 extra_lines += 1
             label(el)
             continue
+        if pencil:
+            svg.append(el)
+            continue
+        if flat:
+            crisp(el, preset)
+            svg.append(el)
+            continue
         if tag=='path':
+            if graphite and 'rotate(' not in a.get('transform','') and a.get('fill','none')!='none' and max(rgb(a['fill']))<246:
+                # Repeat the authored path for a pencil hatch without changing its outline.
+                svg.append(el)
+                add(svg,'path',d=a['d'],transform=a['transform'],fill='url(#h)')
+                continue
             if 'rotate(' in a.get('transform',''):
                 a.pop('stroke-dasharray',None)
                 if not pen:
@@ -294,7 +374,7 @@ def paint(svg, preset, width, metrics=None):
         fill,stroke,sw = a['fill'],a['stroke'],float(a['stroke-width'])
         if (not i and tag=='rect' and float(a['x'])==float(a['y'])==0
                 and all(float(a[k])>=int(svg.get(k))-1 for k in ('width','height'))):
-            if pen and fill!='none' and min(rgb(fill))>225:
+            if pen and not graphite and fill!='none' and min(rgb(fill))>225:
                 el.set('fill',mix(fill,'#fff8e6',.48))
             svg.append(el)
             continue
@@ -322,11 +402,12 @@ def paint(svg, preset, width, metrics=None):
                 run = max(1,2*(float(a['width'])+float(a['height'])))
         d = contour(tag)
         if fill!='none':
-            body = add(svg,'path',d=d,fill=mix(fill,'#fff9ed',.13) if pen else fill)
+            body = add(svg,'path',d=d,fill=mix(fill,'#fff9ed',.13) if pen and not graphite else fill)
+            if wash:body.set('_wash','pigment')
             if not pen and area and not light:
                 drift = min(.65*sw,1.6)
                 body.set('transform',f'matrix(1 0 0 1 {rand(-drift,drift):.2f} {rand(-drift,drift):.2f})')
-            if pen and area and not light and float(a.get('height',60))>44:
+            if pen and area and not light and float(a.get('height',60))>(16 if graphite else 44):
                 add(svg,'path',d=d,fill='url(#h)')
         if stroke!='none':
             attrs = {'fill':'none','stroke':stroke}
@@ -340,5 +421,6 @@ def paint(svg, preset, width, metrics=None):
                 thick = .4 if tag=='polyline' else .8
                 if tag=='polyline':
                     attrs['stroke-linecap']='butt'
-                add(svg,'path',d=''.join(bands),fill=stroke)
+                band = add(svg,'path',d=''.join(bands),fill=stroke)
+                if wash:band.set('_wash','graphite')
             add(svg,'path',attrs,d=d,**{'stroke-width':str(thick*sw)})

@@ -1,6 +1,6 @@
 # Piccolo
 
-Write a diagram as compact Piccolo lines (.pic) or XML and render it locally to SVG or PNG. Piccolo supports nested layouts, free placement, anchors, routed arrows and custom SVG paths. Keep the source to edit the drawing later.
+Write a diagram, illustration or wireframe in compact Piccolo lines (.pic) or XML and render it locally to SVG or PNG. Piccolo supports nested layouts, free placement, anchors, routed arrows and custom SVG paths. Keep the source to edit the drawing later.
 
 ![A returns flowchart rendered with Piccolo's board preset](assets/flow.png)
 
@@ -37,6 +37,16 @@ The output filename sets the format. Choose a fresh output path for draw.py. The
 | `clean` | Precise geometry and system text. |
 | `pen` | Paired curves, light hatching and handwritten labels. |
 | `board` | Variable-width strokes, open arrowheads and solid fills. No automatic grid. |
+| `pencil` | Variable pressure, colored strokes and hand-shaded fills. See [colored pencil](skills/piccolo/REFERENCE.md#colored-pencil). |
+| `graphite` | Monochrome pencil strokes, hatch shading and hand lettering. |
+| `wash` | Pooled watercolor pigment with pencil lines and optional directional fading on filled paths. |
+| `editorial` | Ivory paper, serif display headings and sans labels. |
+| `blueprint` | Monospaced lettering, technical outlines and cool accents. |
+| `modern` | Clear sans typography, rounded themed boxes and muted fills. |
+
+Try `python3 scripts/draw.py examples/wrap.pic review.png editorial` from the skill directory. Use a fresh destination each time. Review wrapping after changing styles. See the [preset reference](skills/piccolo/REFERENCE.md#curated-presets).
+
+For freehand curves, start with the [illustration guide](skills/piccolo/ART.md). The [wireframe guide](skills/piccolo/UI.md) shows how to combine a stack of items with a fixed footer. Use PNG for a consistent view of pencil grain and watercolor effects across viewers.
 
 ## Install as a skill
 
@@ -46,7 +56,7 @@ The output filename sets the format. Choose a fresh output path for draw.py. The
 
 Try asking “Draw the steps from order to delivery with a branch for backorders. Use board style and return both the XML and the SVG.”
 
-To package the standalone skill, ZIP the `piccolo` folder under `skills/`. For a [portable plugin](https://developers.openai.com/plugins/build/plugins), ZIP `plugin.json`, `assets/icon.svg` and `skills/piccolo/` at their repository-relative paths. Include only the listed files and the skill’s contents. Rendering runs locally and needs no MCP server, API key or browser.
+To create the standalone ZIP, use the [package builder](#standalone-package). For a [portable plugin](https://developers.openai.com/plugins/build/plugins), put `plugin.json` and `assets/icon.svg` at their repository-relative paths and extract the standalone ZIP under `skills/piccolo/`. Rendering runs locally without an MCP server, API key or browser.
 
 ## Author Piccolo lines
 
@@ -73,7 +83,7 @@ box.send wrap280 green pad14:Send confirmation
 a:check.s send.n
 ```
 
-Run `python3 scripts/draw.py examples/wrap.pic review.svg` from the skill directory. Wrapping is optional on `t`, `b` and `box` in board2 and boardwide. Use `|` for a forced break. Keep a fixed toolbar outside the flow and set a height on the column above it to get overflow warnings.
+Run `python3 scripts/draw.py examples/wrap.pic review.svg` from the skill directory. Wrapping is optional on `t`, `b` and `box` in board2, boardwide, pencil and the five curated presets. Use `|` for a forced break. Keep a fixed toolbar outside the flow and set a height on the column above it to get overflow warnings.
 
 ## Author XML
 
@@ -88,17 +98,28 @@ Run `python3 scripts/draw.py examples/wrap.pic review.svg` from the skill direct
 
 The arrow runs from the east edge of Draft to the west edge of Review. Use [the XML reference](skills/piccolo/XML.md) for pins, size rules and shared styles. The original `scripts/piccolo.py` CLI and its clean default remain available. Omit the root background for transparency. Break long lines with `|` and inspect the result at the intended size. Bundled font presets measure glyphs; fallback fonts use estimates. Height and width warnings do not automatically resize the drawing. Routes use your points and do not avoid obstacles automatically.
 
-The sketch styles draw common Latin letters as reusable outlines and retain invisible source text in SVG. Unsupported lines and clean labels use system fonts. Results can vary with available fonts and rasterizer versions. Review untrusted input before rendering. Piccolo rejects declarations, DTDs and oversized canvases, and accepts up to 256 KiB of UTF-8 XML.
+The sketch styles draw common Latin letters as reusable outlines and retain invisible source text in SVG. Unsupported lines and clean labels use system fonts. Results can vary with available fonts and rasterizer versions. Review untrusted input before rendering. Piccolo rejects declarations, DTDs and oversized canvases, and limits both the input and the resulting XML to 256 KiB. Detailed pencil drawings also have a budget of 180,000 curve samples. Simplify long paths or reduce repeated strokes if you hit that limit.
 
 ## Check the installation
 
-From the skill directory run `python3 scripts/test.py`, `python3 scripts/test_lines.py`, `python3 scripts/test_height.py` and `python3 scripts/test_wrap.py`. With the PNG dependency available, run `python scripts/test.py --png` to also check PNG rendering. Invalid path data fails before export; multiline overflow produces diagnostics. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+From the repository’s skills/piccolo directory run `python3 scripts/test.py`, `python3 scripts/test_lines.py`, `python3 scripts/test_height.py`, `python3 scripts/test_wrap.py`, `python3 scripts/test_pencil.py` and `python3 scripts/test_presets.py`. With the PNG dependency available, run `python scripts/test.py --png` and `python3 scripts/test_wash.py` to also check PNG rendering. Invalid path data fails before export; multiline overflow produces diagnostics. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Third-party notices
 
-- Piccolo Pen contains modified outlines from [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand) under the [SIL Open Font License 1.1](skills/piccolo/assets/pen-OFL.txt).
-- Piccolo Board contains modified outlines from [Architects Daughter](https://github.com/google/fonts/tree/main/ofl/architectsdaughter) under the [SIL Open Font License 1.1](skills/piccolo/assets/board-OFL.txt).
-- Both subsets use compressed vector paths with rounded coordinates, a reduced character set and added directional arrows. The font notices accompany the assets and are also embedded in sketch SVGs.
+- Piccolo Pen contains modified outlines from [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand) under the [SIL Open Font License 1.1](skills/piccolo/assets/OFL.txt).
+- Piccolo Board contains modified outlines from [Architects Daughter](https://github.com/google/fonts/tree/main/ofl/architectsdaughter) under the [SIL Open Font License 1.1](skills/piccolo/assets/OFL.txt).
+- Piccolo Sans uses modified outlines from DM Sans Regular and Bold under the [SIL OFL 1.1](skills/piccolo/assets/OFL.txt).
+- Piccolo Serif uses modified outlines from Cormorant Garamond Regular under the [SIL OFL 1.1](skills/piccolo/assets/OFL.txt).
+- Piccolo Mono uses modified outlines from DM Mono Regular under the [SIL OFL 1.1](skills/piccolo/assets/OFL.txt).
+- The subsets use compressed vector paths with rounded coordinates and reduced character sets. The font notices accompany the assets and are also embedded in sketch SVGs.
 - The optional [resvg-py 0.6.0](https://pypi.org/project/resvg-py/0.6.0/) package declares the MIT license. Install it separately for PNG. Python is also provided separately under its [own license](https://docs.python.org/3/license.html).
 
 These notices cover the named components only. This distribution includes no separate software license for Piccolo’s original code.
+
+## Standalone package
+
+Run `python3 tools/package_skill.py path/to/fresh.zip` from the repository root. Only the runtime, guides, configuration, fonts, licenses and examples belong in the flat ZIP. Run regression tests from the repository.
+
+The renderer loads local `.z` assets and decodes glyphs on first use. They contain zlib-compressed command streams and integer coordinate differences. The [combined notice](skills/piccolo/assets/OFL.txt) includes the full copyright and license text for each family.
+
+The package builder uses the checked-in subsets. The optional conversion tool `python3 tools/fonts.py old/assets new/assets` requires an existing set of all six absolute-coordinate `.gz` subsets and their five OFL notices. Use a separate output directory for conversion.

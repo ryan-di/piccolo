@@ -1,15 +1,15 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "piccolo",
-  "version": "0.3.1",
-  "description": "Create editable diagrams in compact Piccolo lines or XML and render them locally as SVG or PNG.",
+  "version": "0.4.0",
+  "description": "Draw editable diagrams, illustrations and wireframes in compact Piccolo lines or XML. Render locally to SVG or PNG.",
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Piccolo",
         "category": "Creativity",
-        "shortDescription": "Draw diagrams from compact text",
-        "longDescription": "Draw flowcharts, wireframes and maps with clean or hand-drawn strokes. Keep the .pic or XML for edits and export a static image with Python.",
+        "shortDescription": "Draw diagrams and illustrations from text",
+        "longDescription": "Create flowcharts, charts, maps, wireframes and illustrations with eleven styles, including watercolor and colored pencil. Keep the .pic or XML to edit the drawing and export locally with Python.",
         "logo": "./assets/icon.svg",
         "composerIcon": "./assets/icon.svg",
         "defaultPrompt": "Draw a diagram of a review process and give me the rendered PNG."

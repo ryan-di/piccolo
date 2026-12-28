@@ -1,7 +1,8 @@
 """Piccolo line notation. One node per line, no expression evaluation."""
 from pathlib import Path
 import re,sys,xml.etree.ElementTree as ET
-from piccolo import render, check, KEYS, GROUP, TAGS
+from piccolo import render, check, KEYS, GROUP, TAGS, STYLES
+from presets import PRINT, PENCIL
 
 SIZE=r'(?:\d+(?:\.\d+)?|[-*])'
 XY=r'-?(?:\d*\.)?\d+,-?(?:\d*\.)?\d+'
@@ -10,7 +11,9 @@ COLORS=dict(blue=('e2efff','21568c'),green=('dcf6e9','096449'),orange=('ffedd7',
             red=('ffebe9','9c3327'),purple=('f0eaff','674299'),gray=('f1f5f9','47576c'),
             dark=('19334c','19334c'))
 
-def scene(src, *, lines=None):
+def scene(src, *, lines=None, style='board2'):
+    profile = PRINT.get(style)
+    colors = profile.colors if profile else PENCIL if style=='graphite' else COLORS
     check(0<len(src.encode())<=262144 and '\0' not in src,'empty or over 256 KiB')
     stack=[]; root=None; aliases={}; count=0
     for i,line in enumerate(re.split(r'\r\n?|\n',src),1):
@@ -31,7 +34,7 @@ def scene(src, *, lines=None):
                 attrs.update(name=name)
             short=root is None and re.fullmatch(SIZE+'x'+SIZE,parts[0])
             if short:
-                parts.insert(0,'g');attrs.update(bg='fff',fs='22')
+                parts.insert(0,'g');attrs.update(bg=profile.paper if profile else 'f9f6ef' if style=='pencil' else 'fff',fs='22')
             tag,dot,ident=parts.pop(0).partition('.')
             check(not dot or ident,'missing id after .')
             check(re.fullmatch(r'[a-zA-Z_][\w-]{0,63}',tag),'invalid tag')
@@ -44,13 +47,13 @@ def scene(src, *, lines=None):
                 check(not body and not re.fullmatch(r'[bt]\d+',name),'invalid definition')
                 attrs['as']=tag;aliases[name]=kind
             for v in parts:
-                if v in COLORS:
-                    fill,edge=COLORS[v]
+                if v in colors:
+                    fill,edge=colors[v]
                     if kind in ('t','b'):attrs['ink']=edge
                     elif kind in ('l','a','path'):attrs['pen']=edge
                     else:
                         attrs.update(bg=fill,pen=edge,ink=('fff' if v=='dark' else edge))
-                        if kind=='box':attrs.setdefault('r','10')
+                        if kind=='box':attrs.setdefault('r',str(profile.radius) if profile else '10')
                 elif m:=re.fullmatch('('+XY+')('+PIN+')?',v):
                     attrs['at']=m[1]+(' '+m[2] if m[2] else '')
                 elif re.fullmatch(SIZE+'x'+SIZE,v):attrs['s']=v.replace('x',' ')
@@ -63,7 +66,7 @@ def scene(src, *, lines=None):
                 elif '=' in v:
                     k,_,val=v.partition('=')
                     check(k in KEYS,'unknown key '+k)
-                    check(k not in ('id','wrap') or k not in attrs,'duplicate '+k+' option')
+                    check(k not in ('id','wrap','shade','p') or k not in attrs,'duplicate '+k+' option')
                     attrs[k]=val.replace('/',' ')
                 else:raise ValueError('unknown option '+v+' (missing colon?)')
             node=ET.Element('def' if definition else tag,attrs)
@@ -84,11 +87,11 @@ def compile_scene(src,style='board2'):
     if src.lstrip().startswith('<'):
         return render(src,style)
     lines=[]
-    xml=scene(src,lines=lines)
+    xml=scene(src,lines=lines,style=style)
     return render(xml,style,lines=lines)
 
 def main():
-    if len(sys.argv) not in (3,4):sys.exit('draw.py source.pic output.png|svg [board2|boardwide|board|pen|clean]')
+    if len(sys.argv) not in (3,4):sys.exit('draw.py source.pic output.png|svg [style] '+'|'.join(STYLES))
     src,out=map(Path,sys.argv[1:3])
     try:
         check(out.suffix in ('.png','.svg') and not out.exists(),'use a fresh .svg or .png path')
