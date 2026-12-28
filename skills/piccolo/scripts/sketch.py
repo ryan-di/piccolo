@@ -1,4 +1,5 @@
 """Optional, deterministic paint pass over Piccolo's already positioned elements."""
+from functools import lru_cache
 import gzip
 import math
 import random
@@ -26,10 +27,102 @@ def mix(c, other, t):
     return '#' + bytes(round(a+(b-a)*t) for a,b in zip(rgb(c),rgb(other))).hex()
 
 
-def paint(svg, preset, width):
+@lru_cache(maxsize=2)
+def load_face(file):
+    return dict(glyphs(gzip.decompress(file.read_bytes())))
+
+
+@lru_cache(maxsize=512)
+def glyph_y(d):
+    # Absolute outlines from glyphs(). Include internal Bezier extrema, not
+    # off-curve control points. M may contain implicit lineto pairs.
+    tokens, ys, i = d.split(), [], 0
+    while i < len(tokens):
+        if tokens[i].isalpha():
+            op = tokens[i]
+            i += 1
+        if op == 'Z':
+            continue
+        n = dict(M=2, L=2, H=1, V=1, Q=4, C=6)[op]
+        i += n
+        if op == 'H':
+            continue
+        end = int(tokens[i-1])
+        if op in ('Q', 'C'):
+            start, ctrl = ys[-1], int(tokens[i-n+1])
+            if op == 'Q':
+                a, b, c = 0, start-2*ctrl+end, 2*(ctrl-start)
+            else:
+                other = int(tokens[i-3])
+                a, b, c = end-start+3*(ctrl-other), 3*(start-2*ctrl+other), 3*(ctrl-start)
+            # y(t) = start + c*t + b*t² + a*t³
+            det = b*b-3*a*c
+            if a:
+                roots = [(v-b)/(3*a) for v in (math.sqrt(det), -math.sqrt(det))] if det >= 0 else []
+            else:
+                roots = [-c/(2*b)] if b else []
+            ys.extend(start+t*(c+t*(b+t*a)) for t in roots if 0 < t < 1)
+        ys.append(end)
+    return min(ys), max(ys)
+
+
+def ink_bounds(font, s, baseline, sy, weight):
+    # Ink relative to line center. The vertical transform inverts font y.
+    bounds = [glyph_y(font[c][1]) for c in s if font[c][1]]
+    if not bounds:
+        return 0, 0
+    top = max(v[1] for v in bounds) + weight/2
+    bottom = min(v[0] for v in bounds) - weight/2
+    return baseline-top*sy, baseline-bottom*sy
+
+
+def legacy_scale(pen, size, bold):
+    sy = size*(1.08 if pen else .95)/144
+    weight = (4.5 if pen else 4) if bold else (.7 if pen else .9)
+    return sy, weight, 0 if pen else .055*size
+
+
+def legacy_vertical(style):
+    font = load_face(Path(__file__).resolve().parents[1]/'assets'/(style+'.gz'))
+    def measure(s, size, bold):
+        if any(c not in font for c in s):
+            return None
+        sy, weight, shift = legacy_scale(style=='pen', size, bold)
+        return ink_bounds(font, s, .35*size-shift, sy, weight)
+    return measure
+
+
+def lettering(style):
+    # The same native advances set both flow sizes and painted anchors.
+    narrow = style=='board2'
+    face = 'pen' if narrow else 'board'
+    path = Path(__file__).resolve().parents[1]/'assets'
+    font = load_face(path/(face+'.gz'))
+    def run(s, size, bold):
+        if any(c not in font for c in s):
+            return None
+        # A little more space and weight at caption sizes.
+        small = max(0,min(1,(28-size)/10))
+        step = (4 if narrow else 6) + round(2*small)
+        sy = size*((1.14 if narrow else .97) + .04*small)/144
+        sx = sy*(1.04 if narrow else .96)
+        span = sum(font[c][0] for c in s)+step*max(0,len(s)-1)
+        return span*sx, step, sx, sy, (3.6 if bold else 1.25)+small*.35
+    def vertical(s, measured):
+        _, _, _, sy, weight = measured
+        return ink_bounds(font, s, run.baseline*sy, sy, weight)
+    run.vertical, run.baseline = vertical, 46 if narrow else 44
+    run.font,run.face = font,face
+    return run
+
+
+def paint(svg, preset, width, metrics=None):
     pen = preset=='pen'
     path = Path(__file__).resolve().parents[1]/'assets'
-    font = dict(glyphs(gzip.decompress((path/(preset+'.gz')).read_bytes())))
+    if metrics:
+        preset,font = metrics.face,metrics.font
+    else:
+        font = load_face(path/(preset+'.gz'))
     src = list(svg)
     del svg[:]
     svg.set('xmlns:xlink','http://www.w3.org/1999/xlink')
@@ -44,21 +137,28 @@ def paint(svg, preset, width):
     def label(el):
         s = el.text or ''
         if not s or any(c not in font for c in s):
+            if s and metrics:
+                import sys
+                print('warning: line uses system font, verify glyph coverage before export',file=sys.stderr)
             svg.append(el)
             return
         size = float(el.get('font-size'))
         bold = el.get('font-weight')=='bold'
         x,y = map(float,(el.get('x'),el.get('y')))
-        span = sum(font[c][0] for c in s)
-        sy = size*(1.08 if pen else .95)/144
-        if not pen:
-            y -= .055*size
-        sx = min(sy*(1.15 if pen else 1),width(s)*size*(1.05 if bold else 1)/max(1,span))
+        if metrics:
+            extent, step, sx, sy, weight = metrics(s,size,bold)
+            y += metrics.baseline*sy - .35*size
+        else:
+            span = sum(font[c][0] for c in s)
+            sy, weight, shift = legacy_scale(pen, size, bold)
+            y -= shift
+            sx = min(sy*(1.15 if pen else 1),width(s)*size*(1.05 if bold else 1)/max(1,span))
+            extent, step = span*sx,0
         origin = {'start':0,'middle':.5,'end':1}[el.get('text-anchor')]
         ink = el.get('fill')
         group = add(svg,'g',{'aria-hidden':'true','fill':ink,'stroke':ink,
-            'stroke-width':str((4.5 if pen else 4) if bold else (.7 if pen else .9)),
-            'transform':f'translate({x-origin*span*sx:.4f} {y}) scale({sx:.7f} {-sy:.7f})'})
+            'stroke-width':str(weight),
+            'transform':f'translate({x-origin*extent:.4f} {y}) scale({sx:.7f} {-sy:.7f})'})
         pos = 0
         for c in s:
             advance,d = font[c]
@@ -68,7 +168,7 @@ def paint(svg, preset, width):
                     add(defs,'path',id=key,d=d)
                     seen.add(c)
                 add(group,'use',{'xlink:href':'#'+key,'x':str(pos)})
-            pos += advance
+            pos += advance + step
         # Keep source text and anchors for extraction.
         el.set('opacity','0')
         svg.append(el)

@@ -1,0 +1,55 @@
+# Piccolo reference
+
+Piccolo runs locally without registration or a server. Run from the skill directory. Keep the .pic or XML source for edits.
+
+```sh
+python3 scripts/draw.py examples/parcel.pic parcel.svg
+python3 scripts/draw.py examples/parcel.pic parcel.png
+python3 scripts/draw.py examples/parcel.pic loose.svg boardwide
+python3 scripts/draw.py examples/flow.xml legacy.svg board
+python3 scripts/test_lines.py
+python3 scripts/test.py
+```
+
+Use Python 3.10+ and a fresh destination file. PNG additionally requires resvg-py 0.6.0. For legacy XML, scripts/piccolo.py preserves the old interface and clean default. See XML.md for the full XML reference. draw.py reads either notation and defaults to board2 for both.
+
+## Lines
+
+First put a size such as 800x600 on its own line. This is a white g group with a 22px font. Alternatively use an explicit g, row or col root with options. First-level children start at column zero. Indent nested children with spaces below a group. Blank lines are ignored. There is no comment syntax.
+
+Start each node with a type. Except on path nodes and definitions, append an optional unique ID after a period. Start the ID with a letter or underscore. Space-separated options come before the first colon. The rest of the line is literal, including subsequent colons, quotation marks, & and <. No XML escaping is required for .pic. Leading and trailing spaces are trimmed. A vertical bar breaks a text line and cannot be printed as a literal bar. Use manual line breaks. There is no automatic wrapping. Omit the colon on nodes with no content.
+
+```
+800x600
+b36 30,24:Release plan
+=stage box 160x68 blue r12
+stage.a 140,220c:Check A & B
+stage.b 570,220c green:Deploy
+a.edge via=x:a.e b.w
+t20 @a.s/0,20/n:Needs review
+t20 @b.s/0,20/n:Result: ready
+```
+
+Use t and b for text and bold text. Append integer sizes to those two commands or set f20. Shapes box, d and o center a label. A position like 130,80 uses the top left of the object relative to the parent’s padded origin. Add c for its center or a compass pin such as nw or s. Use @a.e/14,0/w for the west edge at a 14px offset from an earlier node’s east edge. Set size with 140x60. A dash hugs content and a star fills remaining space. In row or col, omit the position for automatically flowing children. Use gap12, pad8 and align=center, start or end. Explicitly placed children and marks skip flow.
+
+Use l for polylines and a for arrows. Enter at least two points after the colon. Separate x and y with a comma and points with spaces. Write `l:76,270 184,242`. Bare numbers like `l:76 270 184 242` fail. You can mix coordinates with earlier IDs, pins and zero-based vertices such as edge.p1. Add bends explicitly or use via=x or via=y with two endpoints for a midpoint route. Route manually around labels and borders, and give converging arrows separate tips. Later nodes paint on top.
+
+Use path for SVG path data starting with M or m. Each number must be finite and within ±100000. Use one comma or whitespace between coordinates, or compact SVG forms such as `M1e1 20l30-5`. Arc flags are single digits 0 or 1. An extra comma like `path:M10,,15L80 15` is invalid. A path may be translated but cannot have its own ID. Replace `path.wave` with a sized named group and indent the path inside it. Anchors follow the group rectangle.
+
+```
+320x140
+g.wave 20,40 100x60
+  path ~257,3:M0 30Q50 0 100 30
+box.end 210,45 90x50 green:Done
+a:wave.e end.w
+```
+
+On invalid input the CLI reports the source line for path and point errors and exits nonzero before writing a file. Check the exit code and inspect the exported image. An empty canvas, invisible marks or geometry entirely outside the frame can intentionally produce a blank image.
+
+Use the blue, green, orange, red, purple, gray and dark themes, then override with +hex for fill, #hex for ink, ~hex for stroke, ~hex,3 for a 3px stroke and ~hex,3,6 to dash it. Accepts 3 or 6 RGB digits. Use ~none to omit an explicit pen. Sketch painting may still outline a filled shape. Set r12 for corner radius. When recoloring a reusable box with a theme, repeat its radius on the instance to avoid the theme default r10. Themes affect ink for text, stroke for marks and fill, stroke and ink for shapes. Define =name type options to reuse a style and dimensions. Use distinct names that do not shadow built-ins or size suffixes. Generic XML attribute options like s=80 and pen=222/2/4 are accepted, with slash in place of spaces. Unknown commands and unsupported keys are errors. Output is limited to 8192px per side and 16 MP. Keep input within 256 KiB, 4096 nodes and 48 levels.
+
+## Lettering and portability
+
+board2 uses the existing Piccolo Pen subset of Patrick Hand with Board strokes. boardwide widens the existing Piccolo Board subset of Architects Daughter. Both apply tracking, increased weight at small sizes, measured advances and 1.54em leading for multiline labels. board, pen and clean retain their old behavior. Choice of font is optional through the preset. Both subset copyright notices and SIL OFL 1.1 terms are in assets/*-OFL.txt and sketch SVG metadata. No remote fonts or additional font files are used.
+
+Inspect text in the final file at viewing size. Fully covered labels use fixed outlines, with invisible source text for reference. Unsupported characters can switch an entire line to local system fonts. The new styles warn about this. Mixed scripts can render differently or lack glyphs on a different computer. Verify those lines locally before sharing. For multiline labels, height warnings include padding and the resolved line positions. Board2, boardwide, board and pen measure bundled glyph ink. Clean and fallback system fonts use an estimate. Increase the box height or reduce font size. These warnings do not change layout. They do not detect every collision. Leave generous side margins, route around labels and keep captions away from reference lines. Treat source files as local trusted inputs. For freeform art, use explicit paths and check the result manually.

@@ -1,4 +1,4 @@
 interface:
   display_name: "Piccolo"
-  short_description: "Draw clean or hand-drawn diagrams from XML"
-  default_prompt: "Use $piccolo to draw a three-step workflow and return the SVG and editable XML."
+  short_description: "Draw local diagrams using compact lines or XML"
+  default_prompt: "Use $piccolo to draw a three-step workflow and return the SVG and editable .pic."

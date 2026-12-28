@@ -1,4 +1,5 @@
 """Piccolo XML to static SVG or PNG."""
+from contextlib import contextmanager
 import math
 import re
 import sys
@@ -34,9 +35,62 @@ def color(s):
     return '#' + s.lstrip('#')
 
 
+# SVG 2 path data. Match at the cursor so junk between numbers cannot vanish.
+NUMBER = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?')
+SPACE = re.compile(r'[ \t\r\n]*')
+ARITY = dict(M=2, L=2, H=1, V=1, C=6, S=4, Q=4, T=2, A=7, Z=0)
+
+
+def validate_path(d):
+    check(d and d[0] in 'Mm', 'path must start with M or m and a coordinate pair')
+    i, op = 0, ''
+    while i < len(d):
+        explicit = d[i] in 'MmLlHhVvCcSsQqTtAaZz'
+        if explicit:
+            op = d[i].upper()
+            i = SPACE.match(d, i+1).end()
+            if op == 'Z':
+                continue
+        elif op == 'Z':
+            raise ValueError(f'path character {i+1}: expected a command after Z')
+        for j in range(ARITY[op]):
+            # No comma immediately after a command. At most one between
+            # arguments, including the start of an implicit repeated set.
+            if (j or not explicit) and d.startswith(',', i):
+                i = SPACE.match(d, i+1).end()
+            if d.startswith(',', i):
+                raise ValueError(f'path character {i+1}: unexpected comma after {op} or another comma')
+            if op == 'A' and j in (3, 4):
+                # Flags are single characters, even in packed forms like 0110.
+                check(i < len(d) and d[i] in '01', f'path character {i+1}: arc flag must be 0 or 1')
+                i += 1
+            else:
+                token = NUMBER.match(d, i)
+                if not token:
+                    raise ValueError(f'path character {i+1}: expected number {j+1} of {ARITY[op]} for {op}')
+                check(abs(float(token[0])) <= 100000, f'path character {i+1}: number outside ±100000')
+                i = token.end()
+            i = SPACE.match(d, i).end()
+
+
+class SourceError(ValueError):
+    pass
+
+
+@contextmanager
+def located(line):
+    try:
+        yield
+    except SourceError:
+        raise
+    except ValueError as exc:
+        raise SourceError(f'line {line}: {exc}') from None
+
+
 def xy(s):
     check(s.count(',') == 1, f'expected x,y, got {s}')
     x, y = s.split(',')
+    check(NUMBER.fullmatch(x) and NUMBER.fullmatch(y), f'expected x,y, got {s}')
     return num(x, -100000), num(y, -100000)
 
 
@@ -53,7 +107,8 @@ def width(line):
 
 
 class Node:
-    def __init__(self, e, defs, fs=18, ink='17283e', depth=0):
+    def __init__(self, e, defs, fs=18, ink='17283e', depth=0, metrics=None, locations=None):
+        self.line = locations.get(e) if locations else None
         check(depth < 48, 'nesting too deep')
         self.tag, defaults = defs.get(e.tag, (e.tag, {}))
         t = self.tag
@@ -73,6 +128,8 @@ class Node:
         self.text = (e.text or '').strip()
         align = a.get('align', 'center' if t in SHAPE + ('row',) else 'start')
         check(align in ('start','center','end'), f'bad align={align}')
+        self.leading = (1.54 if "|" in self.text else 1.32) if metrics else 1.2
+        self.metrics = metrics
         self.align = ('start','center','end').index(align) / 2
         size = a.get('s', '-').split()
         check(1 <= len(size) <= 2, 'use s="width height"')
@@ -85,7 +142,8 @@ class Node:
                 check(not (el.tail or '').strip(), f'unexpected text after <{el.tag}>')
                 if el.tag == 'def':
                     continue
-                c = Node(el, defs, self.fs, self.ink, depth+1)
+                with located(locations.get(el) if locations else None):
+                    c = Node(el, defs, self.fs, self.ink, depth+1, metrics, locations)
                 self.kids.append(c)
                 c.flows = t != 'g' and c.tag not in MARK and 'at' not in c.a
                 if c.flows:
@@ -95,18 +153,23 @@ class Node:
         else:
             check(not len(e), f'<{t}> cannot have children')
             if self.lines:
-                z = [max(map(width, self.lines)) * self.fs * (1.07 if t == 'b' else 1),
-                     len(self.lines) * self.fs * 1.2]
+                def measure(s):
+                    if metrics:
+                        run = metrics(s, self.fs, t == 'b')
+                        if run:
+                            return run[0]
+                    return width(s) * self.fs * (1.07 if t == 'b' else 1)
+                z = [max(map(measure,self.lines)), len(self.lines) * self.fs * self.leading]
         self.wh = [v+2*p if s in ('-', '*') else num(s) for s,v in zip(self.size,z)]
 
-    def paint(self, svg, ids, x, y):
+    def paint(self, svg, ids, x, y, legacy=None):
         t, a = self.tag, self.a
         w,h = self.wh
         name = a.get('id')
         if name is not None:
             check(re.fullmatch(r'[a-zA-Z_][\w-]{0,63}', name) and name not in ids,
                   f'invalid or duplicate id={name}')
-            check(t != 'path','use id on a group around path')
+            check(t != 'path','use id on a group around path, e.g. g.curve 0,0 80x40 with an indented path')
             if t not in MARK:
                 ids[name] = (x,y,w,h)
         pen = a.get('pen', self.ink if t in SHAPE + MARK else 'none').split()
@@ -124,23 +187,17 @@ class Node:
             if ',' in s:
                 u,v = xy(s)
                 return x+u,y+v
-            key,_,side = (s,'','') if s in ids else s.partition('.')
+            if NUMBER.fullmatch(s):
+                raise ValueError(f'expected x,y coordinate pairs, e.g. 10,20 30,40 instead of bare {s}')
+            key,dot,side = (s,'','') if s in ids else s.partition('.')
             check(key in ids and not side.startswith('p'), f'unknown {s}, check vertex index or define id earlier')
+            check(not dot or side, f'missing compass pin after {s}')
             u,v,m,n = ids[key]
             dx,dy = pin(side or 'c',m,n)
             return u+dx,v+dy
 
         if t == 'path':
-            check(re.fullmatch(r'[Mm][MmLlHhVvCcSsQqTtAaZz0-9.,+\s-]+', self.text),
-                  'path needs SVG commands starting with M')
-            for op,tail in re.findall(r'([a-zA-Z])([^a-zA-Z]*)', self.text):
-                n = dict(M=2,L=2,H=1,V=1,C=6,S=4,Q=4,T=2,A=7,Z=0)[op.upper()]
-                vals = re.findall(r'[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)',tail)
-                check((len(vals)>=n and len(vals)%n==0) if n else not vals, f'path {op} expects sets of {n} numbers')
-                if op.upper()=='A':
-                    check(all(v in ('0','1') for v in vals[3::7]+vals[4::7]), 'A needs 0/1 flags')
-                for value in vals:
-                    num(value,-100000)
+            validate_path(self.text)
             draw('path', d=self.text, transform=f'translate({x} {y})')
             return
         if t in MARK:
@@ -173,11 +230,37 @@ class Node:
         elif stroke!='none' or style['fill']!='none':
             draw('rect', x=x, y=y, width=w, height=h, rx=num(a.get('r',0)))
         p = self.pad
+        needed, estimated = 0, False
         for i,line in enumerate(self.lines):
-            attrs = {'x':x+p+self.align*(w-2*p), 'y':y+h/2+(i-(len(self.lines)-1)/2)*self.fs*1.2+self.fs*.35,
+            attrs = {'x':x+p+self.align*(w-2*p), 'y':y+h/2+(i-(len(self.lines)-1)/2)*self.fs*self.leading+self.fs*.35,
                      'fill':color(self.ink), 'text-anchor':('start','middle','end')[int(2*self.align)],
                      'font-weight':'bold' if t=='b' else 'normal', 'font-size':self.fs}
+            run = None
+            if self.metrics and line:
+                run = self.metrics(line, self.fs, t=='b')
+                if run and run[0] > w-2*p+.1:
+                    print(f'warning: label exceeds width by {run[0]-w+2*p:.1f}px, increase s or split with |', file=sys.stderr)
+            if len(self.lines)>1 and line.strip():
+                # Check resolved, padded dimensions after flow. Lines keep
+                # their original positions even when a manual break is empty.
+                offset = (i-(len(self.lines)-1)/2)*self.fs*self.leading
+                bounds = self.metrics.vertical(line, run) if run else None
+                if legacy:
+                    bounds = legacy(line, self.fs, t=='b')
+                if bounds:
+                    top, bottom = bounds
+                else:
+                    # Approximate system font around the SVG baseline (+.35em).
+                    top, bottom = -.55*self.fs, .60*self.fs
+                    estimated = True
+                needed = max(needed, 2*(p + max(-offset-top, offset+bottom)))
             ET.SubElement(svg,'text',{k:str(v) for k,v in attrs.items()}).text = line
+        if needed > h+.1:
+            line_no = self.line
+            where = f'line {line_no}: ' if line_no else ''
+            note = ' (estimated)' if estimated else ''
+            print(f'warning: {where}label {name or self.text[:28]!r} exceeds height{note}, '
+                  f'increase height from {h:g} to at least {math.ceil(needed)}px or reduce font size', file=sys.stderr)
 
         x,y = x+p,y+p
         k = self.axis
@@ -189,61 +272,76 @@ class Node:
             print(f'warning: <{t}> {name or ""} flow exceeds size by {-share*max(1,count):g}px', file=sys.stderr)
         cur = 0
         for c in self.kids:
-            flow = c.flows
-            for j,s in enumerate(c.size):
-                if s=='*':
-                    c.wh[j] = max(0,share if flow and j==k else room[j])
-            u,v = x,y
-            if flow:
-                cross = (room[1-k]-c.wh[1-k])*self.align
-                u += cross if k else cur
-                v += cur if k else cross
-                cur += c.wh[k]+self.gap
-            elif 'at' in c.a:
-                parts = c.a['at'].split()
-                check(parts, 'empty at')
-                u,v = point(parts.pop(0))
-                dx,dy = xy(parts.pop(0)) if parts and ',' in parts[0] else (0,0)
-                check(len(parts)<=1,'use at="target [dx,dy] [pin]"')
-                m,n = pin(parts[0] if parts else 'nw',*c.wh)
-                u,v = u+dx-m,v+dy-n
-            c.paint(svg, ids, u,v)
+            with located(c.line):
+                flow = c.flows
+                for j,s in enumerate(c.size):
+                    if s=='*':
+                        c.wh[j] = max(0,share if flow and j==k else room[j])
+                u,v = x,y
+                if flow:
+                    cross = (room[1-k]-c.wh[1-k])*self.align
+                    u += cross if k else cur
+                    v += cur if k else cross
+                    cur += c.wh[k]+self.gap
+                elif 'at' in c.a:
+                    parts = c.a['at'].split()
+                    check(parts, 'empty at')
+                    u,v = point(parts.pop(0))
+                    dx,dy = xy(parts.pop(0)) if parts and ',' in parts[0] else (0,0)
+                    check(len(parts)<=1,'use at="target [dx,dy] [pin]"')
+                    m,n = pin(parts[0] if parts else 'nw',*c.wh)
+                    u,v = u+dx-m,v+dy-n
+                c.paint(svg, ids, u,v, legacy)
 
 
-def render(data, style='clean'):
+def render(data, style='clean', *, lines=None):
     check(len(data.encode())<=262144 and '<!' not in data and '<?' not in data and '\0' not in data,
           'use plain XML up to 256 KiB, no DTD, comments, declarations or processing instructions')
     root = ET.fromstring(data)
     check(root.tag in GROUP, 'root must be row, col or g')
     check(sum(1 for _ in root.iter())<=4096, 'limit 4096 elements')
+    if lines is None:
+        # Plain XML forbids literal '<' except in tags. The guards above
+        # exclude DTDs, comments, CDATA and processing instructions.
+        lines = (i for i, row in enumerate(re.split(r'\r\n?|\n', data), 1) for _ in re.finditer(r'<(?!/)', row))
+    locations = dict(zip(root.iter(), lines))
     defs = {}
     for e in root.iter('def'):
-        a = dict(e.attrib)
-        name,t = a.pop('name',''),a.pop('as','')
-        t,base = defs.get(t,(t,{}))
-        check(re.fullmatch(r'[A-Za-z_][\w-]{0,63}',name) and name not in TAGS + ('def',) and name not in defs and t in TAGS and not len(e) and not (e.text or '').strip(),
-              f'bad def {name}, use unique name and an earlier tag for as')
-        check(not (a.keys()-KEYS) and 'id' not in a, f'bad attributes on def {name}')
-        defs[name] = t,base | a
-    tree = Node(root,defs)
+        with located(locations[e]):
+            a = dict(e.attrib)
+            name,t = a.pop('name',''),a.pop('as','')
+            t,base = defs.get(t,(t,{}))
+            check(re.fullmatch(r'[A-Za-z_][\w-]{0,63}',name) and name not in TAGS + ('def',) and name not in defs and t in TAGS and not len(e) and not (e.text or '').strip(),
+                  f'bad def {name}, use unique name and an earlier tag for as')
+            check(not (a.keys()-KEYS) and 'id' not in a, f'bad attributes on def {name}')
+            defs[name] = t,base | a
+    metrics = legacy = None
+    if style != 'clean':
+        check(style in ('pen','board','board2','boardwide'), 'choose clean, pen, board, board2 or boardwide')
+        if str(Path(__file__).resolve().parent) not in sys.path:
+            sys.path.insert(0,str(Path(__file__).resolve().parent))
+        from sketch import lettering, legacy_vertical, paint
+        if style in ('board','pen'):
+            legacy = legacy_vertical(style)
+        else:
+            metrics = lettering(style)
+    with located(locations[root]):
+        tree = Node(root,defs,metrics=metrics,locations=locations)
     w,h = map(math.ceil,tree.wh)
-    check(0<w<=8192 and 0<h<=8192 and w*h<=16000000, 'set positive canvas s up to 8192 per side, 16 MP')
+    check(0<w<=8192 and 0<h<=8192 and w*h<=16000000, f'line {locations[root]}: set positive canvas s up to 8192 per side, 16 MP')
     svg = ET.Element('svg', xmlns='http://www.w3.org/2000/svg', width=str(w), height=str(h),
                      viewBox=f'0 0 {w} {h}', **{'xml:space':'preserve','font-family':'Liberation Sans, Arial, DejaVu Sans, sans-serif',
                                                'stroke-linejoin':'round','stroke-linecap':'round'})
-    tree.paint(svg,{},0,0)
+    with located(locations[root]):
+        tree.paint(svg,{},0,0,legacy)
     if style != 'clean':
-        check(style in ('pen','board'), 'choose clean, pen or board')
-        if str(Path(__file__).resolve().parent) not in sys.path:
-            sys.path.insert(0,str(Path(__file__).resolve().parent))
-        from sketch import paint
-        paint(svg, style, width)
+        paint(svg, style, width, metrics)
     return ET.tostring(svg,encoding='unicode')
 
 
 if __name__=='__main__':
     if len(sys.argv) not in (3,4):
-        sys.exit('usage: piccolo.py input.xml out.svg|out.png [clean|pen|board]')
+        sys.exit('usage: piccolo.py input.xml out.svg|out.png [clean|pen|board|board2|boardwide]')
     src,out = map(Path,sys.argv[1:3])
     try:
         check(src.resolve()!=out.resolve() and not (out.exists() and src.samefile(out)) and out.suffix in ('.svg','.png'), 'choose a separate .svg or .png')

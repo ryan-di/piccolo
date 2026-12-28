@@ -1,6 +1,6 @@
 # Piccolo
 
-Write a diagram as compact XML and render it locally to SVG or PNG. Piccolo supports nested layouts, free placement, anchors, routed arrows and custom SVG paths. Keep the XML to edit the drawing later.
+Write a diagram as compact Piccolo lines (.pic) or XML and render it locally to SVG or PNG. Piccolo supports nested layouts, free placement, anchors, routed arrows and custom SVG paths. Keep the source to edit the drawing later.
 
 ![A returns flowchart rendered with Piccolo's board preset](assets/flow.png)
 
@@ -12,8 +12,9 @@ Use Python 3.10 or newer. From the repository root, change to the skill director
 
 ```sh
 cd skills/piccolo
-python3 scripts/piccolo.py examples/flow.xml flow.svg board
-python3 scripts/piccolo.py examples/trail.xml trail.svg pen
+python3 scripts/draw.py examples/parcel.pic parcel.svg
+python3 scripts/draw.py examples/flow.xml flow.svg board
+python3 scripts/draw.py examples/trail.xml trail.svg pen
 ```
 
 SVG needs only Python’s standard library. For PNG, use a virtual environment and add the optional rasterizer.
@@ -22,7 +23,7 @@ SVG needs only Python’s standard library. For PNG, use a virtual environment a
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install resvg-py==0.6.0
-python scripts/piccolo.py examples/flow.xml flow.png board
+python scripts/draw.py examples/parcel.pic parcel.png
 ```
 
 On Windows, use `py -3` in place of `python3` and activate with `.venv\Scripts\Activate.ps1` in PowerShell. Keep virtual environments out of any skill or plugin you distribute.
@@ -31,7 +32,9 @@ The output filename sets the format. Choose a new file since the renderer replac
 
 | Style | Appearance |
 | --- | --- |
-| `clean` | Default. Precise geometry and system text. |
+| `board2` | Default in draw.py. Hand-drawn strokes, measured Patrick Hand outlines and improved spacing. |
+| `boardwide` | Wider Architects Daughter lettering with measured advances. |
+| `clean` | Precise geometry and system text. |
 | `pen` | Paired curves, light hatching and handwritten labels. |
 | `board` | Variable-width strokes, open arrowheads and solid fills. No automatic grid. |
 
@@ -45,6 +48,19 @@ Try asking “Draw the steps from order to delivery with a branch for backorders
 
 To package the standalone skill, ZIP the `piccolo` folder under `skills/`. For a [portable plugin](https://developers.openai.com/plugins/build/plugins), ZIP `plugin.json`, `assets/icon.svg` and `skills/piccolo/` at their repository-relative paths. Include only the listed files and the skill’s contents. Rendering runs locally and needs no MCP server, API key or browser.
 
+## Author Piccolo lines
+
+```text
+720x380
+b32 24,18:Review flow
+=step box 168x68 blue r14
+step.a 150,170c:Draft
+step.b 400,170c green:Review
+a:a.e b.w
+```
+
+Follow the [short skill guide](skills/piccolo/SKILL.md) and [full reference](skills/piccolo/REFERENCE.md). The .pic notation supports reusable styles, anchored positions, flow groups and manual routes. The default board2 rendering has improved lettering and tracking.
+
 ## Author XML
 
 ```xml
@@ -56,13 +72,13 @@ To package the standalone skill, ZIP the `piccolo` folder under `skills/`. For a
 </row>
 ```
 
-The arrow runs from the east edge of Draft to the west edge of Review. Use [the syntax guide](skills/piccolo/SKILL.md) for pins, size rules and shared styles. Omit the root background for transparency. Label widths are estimates. Break long lines with `|` and inspect the result at the intended size. Routes use your points and do not avoid obstacles automatically.
+The arrow runs from the east edge of Draft to the west edge of Review. Use [the XML reference](skills/piccolo/XML.md) for pins, size rules and shared styles. The original `scripts/piccolo.py` CLI and its clean default remain available. Omit the root background for transparency. Break long lines with `|` and inspect the result at the intended size. Bundled font presets measure glyphs; fallback fonts use estimates. Height and width warnings do not automatically resize the drawing. Routes use your points and do not avoid obstacles automatically.
 
 The sketch styles draw common Latin letters as reusable outlines and retain invisible source text in SVG. Unsupported lines and clean labels use system fonts. Results can vary with available fonts and rasterizer versions. Review untrusted input before rendering. Piccolo rejects declarations, DTDs and oversized canvases, and accepts up to 256 KiB of UTF-8 XML.
 
 ## Check the installation
 
-From the skill directory run `python3 scripts/test.py` to test SVG, layout, anchors, deterministic output and rejected inputs. With the PNG dependency available, run `python scripts/test.py --png` to also render all three PNG styles and check their dimensions.
+From the skill directory run `python3 scripts/test.py`, `python3 scripts/test_lines.py` and `python3 scripts/test_height.py`. With the PNG dependency available, run `python scripts/test.py --png` to also check PNG rendering. Invalid path data fails before export; multiline overflow produces diagnostics. See [CHANGELOG.md](CHANGELOG.md) for the v0.2 changes.
 
 ## Third-party notices
 

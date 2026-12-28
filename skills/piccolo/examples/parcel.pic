@@ -1,0 +1,22 @@
+800x600
+b38 38,32:Parcel routing
+l ~d4dce5,2:38,100 762,100
+=step box 120x66 r14 blue
+step.i 94,214c:Intake
+step.s 264,214c:Scan
+d.v 440,214c 152x126 orange:Valid?
+step.p 612,214c green:Ship
+o.end 612,357c 120x66 green:Done
+step.f 440,398c orange:Fix
+o.r 176,510c 144x66 gray:Return
+a:i.e s.w
+a:s.e v.w
+a green:v.e p.w
+b20 534,185c #14664a:Yes
+a green:p.s end.n
+a:v.s f.n
+b20 469,319c:No
+a blue:f.w 264,398 s.s
+b20 320,370c #215394:Retry
+a:f.s 440,510 r.e
+b20 342,482c:Cancel

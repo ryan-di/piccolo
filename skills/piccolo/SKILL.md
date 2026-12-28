@@ -1,38 +1,20 @@
 ---
 name: piccolo
-description: Create or revise flowcharts, architecture diagrams, mobile wireframes, maps and visual explanations in compact XML. Use Piccolo for local SVG or PNG output with clean lines or hand-drawn lettering.
+description: Draw or edit diagrams, charts and wireframes locally as short Piccolo lines or XML.
 ---
 
-# Piccolo
+Write UTF-8 .pic, one command per line. First line WIDTHxHEIGHT (white, 22px ink), then unindented commands. Example:
 
-Write a UTF-8 XML tree rooted in `row`, `col` or `g`. Omit declarations, DTDs and comments. Save the XML with the rendered file for later edits. Use a new output path. Run from the skill directory with paths to the user's working folder.
+    800x600
+    b38 40,18:Build flow
+    =job box 140x64 blue
+    job.a 140,176c:Plan
+    job.b 410,176c green:Build
+    a blue:a.e b.w
+    t20 270,150c:ready
+    l ~789,2,6:20,250 760,250
+    path +ffeacc ~902:M20 280 L80 300 L20 320 Z
 
-```sh
-python3 scripts/piccolo.py input.xml out.svg
-python3 scripts/piccolo.py input.xml out.png board
-python3 scripts/piccolo.py examples/flow.xml sketch.svg pen
-```
-
-Use Python 3.10+ alone for SVG. PNG requires `resvg-py==0.6.0`. If unavailable, supply the SVG and explain the PNG dependency. Choose a final argument for either format.
-
-- `clean` (default) uses regular text and precise strokes.
-- `pen` adds warm fills, light hatching and paired strokes.
-- `board` uses solid fills, tapered strokes and open arrows. It preserves the canvas color without adding a grid. Omit the root fill for transparency or use `bg="fff"` for white.
-
-Both sketch styles can add outlines to solid shapes. They preserve line vertices and authored paths. Piccolo Pen and Piccolo Board are modified Latin subsets of Patrick Hand and Architects Daughter under the OFL. The sketch SVG uses vector letters with invisible source text. Edit the XML. Clean text and lines outside the subsets use system fonts. Inspect at viewing size. Check labels, bends and contrast. Leave padding for ink and descenders.
-
-```xml
-<row pad="24" gap="64" bg="fff">
-  <def name="job" as="box" bg="d6f4ec" r="9" pad="14"/>
-  <job id="a">Draft</job><job id="b">Review</job>
-  <a>a.e b.w</a>
-</row>
-```
-
-- Nest `row`, `col` for flow or `g` for a free canvas. Set `s="390 844"` (width height, pixels), `s="80"` for width only. Use `-` to hug (default) and `*` to fill. Share remaining flow space equally among stars, e.g. `<g s="* 0"/>` in a row. Give free canvases explicit sizes. Set `gap`, uniform `pad`, cross-axis `align="start|center|end"` (row center, col start).
-- Use `t` for text, `b` bold, `box` rectangle, `o` ellipse, `d` diamond. Shapes can contain centered labels. Use `|` for manual line breaks, escape `&` and `<` as `&amp;` and `&lt;` in XML. No automatic wrapping. Text aligns start by default, or set `align`. Inherit `fs="18" ink="17283e"` through groups. Allow spare width for font variation.
-- Use `bg="fff"` for fill, `pen="235276 2 6"` for stroke with optional width and dash length. Colors are RGB hex with optional # or `none`. Shapes and paths default to 2px ink strokes, groups to none. Set `pen="none"` for solid shapes, `r` for rounded rectangles or groups. Define reusable tags with `def`. Base them on built-ins or earlier definitions. Override attributes locally.
-- Place overlays with `at="20,50"` relative to the parent’s padded origin. Or use `at="id.e 8,0 w"` to put the west point 8px beyond an earlier object's east edge. Offset and own pin optional, e.g. `at="240,50 c"`. Target defaults to c, pin to nw. Use nw n ne w c e sw s se. Overlays and marks skip flow and hug. Later paints on top.
-- Draw polylines `<l id="road">0,90 100,60 200,80</l>` or arrows `<a>node.s road.p1</a>`. Mix points, earlier IDs and zero-based line vertices. Add bends inline or use `via="x"` or `"y"` for two-endpoint midpoint routing starting horizontally or vertically. Route around obstacles yourself. Use `<path> M0 0 Q20 50 60 20 </path>` for local SVG path geometry, translate with `at`. Use a sized group around paths for anchors.
-
-Try [flow](examples/flow.xml) for anchored decisions or [trail](examples/trail.xml) for free geometry. Run `python3 scripts/test.py` for a smoke test. Limit drawings to 256 KiB, 4096 nodes, 48 levels, 8192 px per side and 16 MP. Use unique IDs starting with a letter. Keep diagrams local. Inspect untrusted input before rasterizing.
+t text, b bold, optional size suffix. box rectangle, d diamond, o ellipse. Optional .id. x,y top left, append c to center or compass pin n s w e nw ne sw se. WidthxHeight. Shapes center labels. r12 radius, f24 size. Text after first colon is literal (no quotes, | breaks line). path:SVG commands starting M. Never path.id. For anchors indent path under a sized g.id. For a arrow or l line use comma pairs or earlier id.pin, e.g. a:x.e 80,40 y.n. Route manually around labels. Omit colon without content.
+Use themes blue green orange red purple gray dark for shapes, text or strokes. Override +hex fill, #hex text, ~hex,width,dash stroke (width and dash optional, ~none disables). Reuse =name definitions. Indent only inside row col g groups. gap12 pad8. Omit positions for flowing row/col children. Keep labels clear of every line and border. Prefer 20px+ and ample side padding.
+Save source. Run python3 scripts/draw.py input.pic new.png or new.svg. SVG needs Python 3.10+, PNG also resvg-py==0.6.0. Default board2. For legacy XML use scripts/piccolo.py unchanged CLI. More in REFERENCE.md.
