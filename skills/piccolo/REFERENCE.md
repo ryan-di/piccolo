@@ -7,6 +7,8 @@ python3 scripts/draw.py examples/parcel.pic parcel.svg
 python3 scripts/draw.py examples/parcel.pic parcel.png
 python3 scripts/draw.py examples/parcel.pic loose.svg boardwide
 python3 scripts/draw.py examples/flow.xml legacy.svg board
+python3 scripts/draw.py examples/wrap.pic wrap.svg
+python3 scripts/test_wrap.py
 python3 scripts/test_lines.py
 python3 scripts/test.py
 ```
@@ -17,7 +19,7 @@ Use Python 3.10+ and a fresh destination file. PNG additionally requires resvg-p
 
 First put a size such as 800x600 on its own line. This is a white g group with a 22px font. Alternatively use an explicit g, row or col root with options. First-level children start at column zero. Indent nested children with spaces below a group. Blank lines are ignored. There is no comment syntax.
 
-Start each node with a type. Except on path nodes and definitions, append an optional unique ID after a period. Start the ID with a letter or underscore. Space-separated options come before the first colon. The rest of the line is literal, including subsequent colons, quotation marks, & and <. No XML escaping is required for .pic. Leading and trailing spaces are trimmed. A vertical bar breaks a text line and cannot be printed as a literal bar. Use manual line breaks. There is no automatic wrapping. Omit the colon on nodes with no content.
+Start each node with a type. Except on path nodes and definitions, append an optional unique ID after a period. Start the ID with a letter or underscore. Space-separated options come before the first colon. The rest of the line is literal, including subsequent colons, quotation marks, & and <. No XML escaping is required for .pic. Leading and trailing spaces are trimmed. A vertical bar breaks a text line and cannot be printed as a literal bar. Use manual breaks alone or combine them with wrapping. Omit the colon on nodes with no content.
 
 ```
 800x600
@@ -47,6 +49,23 @@ a:wave.e end.w
 On invalid input the CLI reports the source line for path and point errors and exits nonzero before writing a file. Check the exit code and inspect the exported image. An empty canvas, invisible marks or geometry entirely outside the frame can intentionally produce a blank image.
 
 Use the blue, green, orange, red, purple, gray and dark themes, then override with +hex for fill, #hex for ink, ~hex for stroke, ~hex,3 for a 3px stroke and ~hex,3,6 to dash it. Accepts 3 or 6 RGB digits. Use ~none to omit an explicit pen. Sketch painting may still outline a filled shape. Set r12 for corner radius. When recoloring a reusable box with a theme, repeat its radius on the instance to avoid the theme default r10. Themes affect ink for text, stroke for marks and fill, stroke and ink for shapes. Define =name type options to reuse a style and dimensions. Use distinct names that do not shadow built-ins or size suffixes. Generic XML attribute options like s=80 and pen=222/2/4 are accepted, with slash in place of spaces. Unknown commands and unsupported keys are errors. Output is limited to 8192px per side and 16 MP. Keep input within 256 KiB, 4096 nodes and 48 levels.
+
+## Optional wrapping
+
+```text
+500x380
+col 24,24 452x260 gap36
+  box.check wrap240 blue pad12:Review the address and check the delivery date
+  box.send wrap240 green pad12:Send confirmation
+a:check.s send.n
+t20 24,324:Order history
+```
+
+- Use `wrap240` (or `wrap=240`) on `t`, `b` or `box` with board2 or boardwide. The outer width is an integer from 1 to 8192 without leading zeros. It must exceed twice the padding. Height follows the measured lines and padding. Omit all other sizes, including inherited `s`, `WxH` and fill stars. A reusable style can supply the wrap width and an instance can override it.
+- Piccolo fits as many words as possible per line using the bundled font’s advances and tracking. Only ordinary spaces allow soft breaks. Spaces within a line are preserved. Spaces at breaks are dropped. A `|` forces a new line. Blank lines count, including one for an empty label. Leave side padding for letters that overhang their advances.
+- Overlong words stay intact with a warning. If a paragraph between forced breaks needs a system font, Piccolo warns and leaves that paragraph unwrapped. For either case, widen the label or add manual breaks and inspect the output. A wrapped label taller than 8192px is rejected.
+- Rows and columns measure flowing children before positioning them. An edited label can change its row’s height, move siblings and shift later anchors. Absolute coordinates stay relative to the padded parent. Arrows follow their named endpoints. Explicit bends stay where you placed them.
+- A fixed frame stays fixed. Set a column height above a footer, as in the example, to get a flow overflow warning. Unbounded flow can collide with fixed items silently. Piccolo does not move overlays, clip excess text to a box or route around obstacles.
 
 ## Lettering and portability
 

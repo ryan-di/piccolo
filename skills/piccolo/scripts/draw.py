@@ -57,10 +57,13 @@ def scene(src, *, lines=None):
                 elif v.startswith('@'):attrs['at']=v[1:].replace('/',' ')
                 elif v[0] in '+#~':attrs[{'+':'bg','#':'ink','~':'pen'}[v[0]]]=v[1:].replace(',',' ')
                 elif m:=re.fullmatch(r'(r|f|gap|pad)([\d.]+)',v):attrs['fs' if m[1]=='f' else m[1]]=m[2]
+                elif re.fullmatch('wrap[0-9]+',v):
+                    check('wrap' not in attrs,'duplicate wrap option')
+                    attrs['wrap']=v[4:]
                 elif '=' in v:
                     k,_,val=v.partition('=')
                     check(k in KEYS,'unknown key '+k)
-                    check(k!='id' or k not in attrs,'duplicate id option')
+                    check(k not in ('id','wrap') or k not in attrs,'duplicate '+k+' option')
                     attrs[k]=val.replace('/',' ')
                 else:raise ValueError('unknown option '+v+' (missing colon?)')
             node=ET.Element('def' if definition else tag,attrs)

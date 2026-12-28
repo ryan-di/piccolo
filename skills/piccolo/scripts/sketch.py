@@ -32,11 +32,11 @@ def load_face(file):
     return dict(glyphs(gzip.decompress(file.read_bytes())))
 
 
-@lru_cache(maxsize=512)
-def glyph_y(d):
+@lru_cache(maxsize=1024)
+def glyph_bounds(d, axis=1):
     # Absolute outlines from glyphs(). Include internal Bezier extrema, not
     # off-curve control points. M may contain implicit lineto pairs.
-    tokens, ys, i = d.split(), [], 0
+    tokens, values, i = d.split(), [], 0
     while i < len(tokens):
         if tokens[i].isalpha():
             op = tokens[i]
@@ -45,30 +45,30 @@ def glyph_y(d):
             continue
         n = dict(M=2, L=2, H=1, V=1, Q=4, C=6)[op]
         i += n
-        if op == 'H':
+        if op == ('H' if axis else 'V'):
             continue
-        end = int(tokens[i-1])
+        end = int(tokens[i-1 if n==1 else i-2+axis])
         if op in ('Q', 'C'):
-            start, ctrl = ys[-1], int(tokens[i-n+1])
+            start, ctrl = values[-1], int(tokens[i-n+axis])
             if op == 'Q':
                 a, b, c = 0, start-2*ctrl+end, 2*(ctrl-start)
             else:
-                other = int(tokens[i-3])
+                other = int(tokens[i-4+axis])
                 a, b, c = end-start+3*(ctrl-other), 3*(start-2*ctrl+other), 3*(ctrl-start)
-            # y(t) = start + c*t + b*t² + a*t³
+            # value(t) = start + c*t + b*t² + a*t³
             det = b*b-3*a*c
             if a:
                 roots = [(v-b)/(3*a) for v in (math.sqrt(det), -math.sqrt(det))] if det >= 0 else []
             else:
                 roots = [-c/(2*b)] if b else []
-            ys.extend(start+t*(c+t*(b+t*a)) for t in roots if 0 < t < 1)
-        ys.append(end)
-    return min(ys), max(ys)
+            values.extend(start+t*(c+t*(b+t*a)) for t in roots if 0 < t < 1)
+        values.append(end)
+    return min(values), max(values)
 
 
 def ink_bounds(font, s, baseline, sy, weight):
     # Ink relative to line center. The vertical transform inverts font y.
-    bounds = [glyph_y(font[c][1]) for c in s if font[c][1]]
+    bounds = [glyph_bounds(font[c][1]) for c in s if font[c][1]]
     if not bounds:
         return 0, 0
     top = max(v[1] for v in bounds) + weight/2
@@ -111,6 +111,17 @@ def lettering(style):
     def vertical(s, measured):
         _, _, _, sy, weight = measured
         return ink_bounds(font, s, run.baseline*sy, sy, weight)
+    def horizontal(s, measured):
+        _, step, sx, _, weight = measured
+        left, right, pos = math.inf, -math.inf, 0
+        for c in s:
+            advance, d = font[c]
+            if d:
+                lo, hi = glyph_bounds(d, 0)
+                left, right = min(left, pos+lo), max(right, pos+hi)
+            pos += advance + step
+        return (left-weight/2)*sx, (right+weight/2)*sx
+    run.horizontal = horizontal
     run.vertical, run.baseline = vertical, 46 if narrow else 44
     run.font,run.face = font,face
     return run
@@ -259,9 +270,13 @@ def paint(svg, preset, width, metrics=None):
             return d+'Z'
         return line(pts+[pts[0]])+'Z' if tag=='polygon' else line(pts)
 
+    # One seed slot per wrapped label keeps unrelated strokes stable as it reflows.
+    extra_lines = 0
     for i,el in enumerate(src):
         tag,a = el.tag,el.attrib
         if tag=='text':
+            if a.pop('_continuation',None):
+                extra_lines += 1
             label(el)
             continue
         if tag=='path':
@@ -289,7 +304,7 @@ def paint(svg, preset, width, metrics=None):
                 for k,side in [('x','width'),('y','height')]):
             svg.append(el)
             continue
-        rand = random.Random(73+i).uniform
+        rand = random.Random(73+i-extra_lines).uniform
         area = tag in ('rect','ellipse','polygon')
         light = fill!='none' and min(rgb(fill))>246
         if area and fill!='none' and stroke=='none':

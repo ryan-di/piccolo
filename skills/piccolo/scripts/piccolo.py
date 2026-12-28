@@ -10,7 +10,7 @@ GROUP = ('row', 'col', 'g')
 MARK = ('l', 'a', 'path')
 SHAPE = ('box', 'o', 'd')
 TAGS = GROUP + MARK + SHAPE + ('t', 'b')
-KEYS = 'id at s bg r pen ink fs pad align gap via'.split()
+KEYS = 'id at s bg r pen ink fs pad align gap via wrap'.split()
 PORTS = 'nw n ne w c e sw s se'.split()
 
 
@@ -106,6 +106,39 @@ def width(line):
                1 if ord(c) > 10000 else .69 if c.isupper() else .56 for c in line)
 
 
+def wrap_width(tag, attrs):
+    value = attrs['wrap']
+    check(tag in ('t', 'b', 'box'), 'wrap applies only to t, b or box')
+    check('s' not in attrs, 'wrap sets width and automatic height, remove the other size')
+    check(re.fullmatch(r'[1-9][0-9]{0,3}', value) and int(value) <= 8192,
+          'wrap expects an integer width from 1 to 8192')
+    check(int(value) > 2*num(attrs.get('pad', 0)), 'wrap width must exceed twice the padding')
+    return int(value)
+
+
+def wrap_lines(lines, room, metrics, size, bold, location):
+    # Break only at ordinary spaces. Measure in font units before scaling,
+    # including tracking between words. Scan each character a bounded number of times.
+    _, step, sx, _, _ = metrics('', size, bold)
+    for text in lines:
+        text = text.strip(' ')
+        if metrics(text, size, bold) is None:
+            print(f'warning: line {location}: wrap skipped for system-font text, use | for breaks',
+                  file=sys.stderr)
+            yield text
+            continue
+        start = last = units = 0
+        for word in re.finditer('[^ ]+', text):
+            end = word.end()
+            units += sum(metrics.font[c][0] for c in text[last:end])
+            if last and (units + step*(end-start-1))*sx > room + 1e-8:
+                yield text[start:last]
+                start = word.start()
+                units = sum(metrics.font[c][0] for c in word[0])
+            last = end
+        yield text[start:]
+
+
 class Node:
     def __init__(self, e, defs, fs=18, ink='17283e', depth=0, metrics=None, locations=None):
         self.line = locations.get(e) if locations else None
@@ -128,13 +161,19 @@ class Node:
         self.text = (e.text or '').strip()
         align = a.get('align', 'center' if t in SHAPE + ('row',) else 'start')
         check(align in ('start','center','end'), f'bad align={align}')
-        self.leading = (1.54 if "|" in self.text else 1.32) if metrics else 1.2
         self.metrics = metrics
         self.align = ('start','center','end').index(align) / 2
         size = a.get('s', '-').split()
         check(1 <= len(size) <= 2, 'use s="width height"')
         self.size = size + ['-'] * (2-len(size))
         self.lines = self.text.split('|') if self.text and t not in MARK else []
+        self.reflow = 'wrap' in a
+        if self.reflow:
+            w = wrap_width(t, a)
+            check(metrics, 'wrap requires board2 or boardwide')
+            self.size = [str(w), '-']
+            self.lines = list(wrap_lines(self.lines or [''], w-2*p, metrics, self.fs, t=='b', self.line))
+        self.leading = (1.54 if len(self.lines)>1 else 1.32) if metrics else 1.2
         z = [0, 0]
         if t in GROUP:
             check(not self.text, f'put text in <t> inside <{t}>')
@@ -150,6 +189,7 @@ class Node:
                     z[k] += c.wh[k] + (self.gap if self.flow else 0)
                     z[1-k] = max(z[1-k], c.wh[1-k])
                     self.flow.append(c)
+                    self.reflow |= c.reflow
         else:
             check(not len(e), f'<{t}> cannot have children')
             if self.lines:
@@ -159,13 +199,43 @@ class Node:
                         if run:
                             return run[0]
                     return width(s) * self.fs * (1.07 if t == 'b' else 1)
-                z = [max(map(measure,self.lines)), len(self.lines) * self.fs * self.leading]
+                z = [0 if self.reflow else max(map(measure,self.lines)), len(self.lines) * self.fs * self.leading]
         self.wh = [v+2*p if s in ('-', '*') else num(s) for s,v in zip(self.size,z)]
+
+        if 'wrap' in a:
+            needed, _ = self.ink_height()
+            if needed > self.wh[1]:
+                self.wh[1] = math.ceil(needed)
+            check(self.wh[1] <= 8192, 'wrapped label taller than 8192px, increase width or split it')
+
+    def ink_height(self, legacy=None):
+        # Centered lines must clear both edges, including padding. Empty hard
+        # breaks still reserve their original line positions.
+        needed, estimated = 0, False
+        for i,line in enumerate(self.lines):
+            if not line.strip():
+                continue
+            offset = (i-(len(self.lines)-1)/2)*self.fs*self.leading
+            run = self.metrics(line, self.fs, self.tag=='b') if self.metrics else None
+            bounds = self.metrics.vertical(line, run) if run else None
+            if legacy:
+                bounds = legacy(line, self.fs, self.tag=='b')
+            if bounds:
+                top, bottom = bounds
+            else:
+                top, bottom = -.55*self.fs, .60*self.fs
+                estimated = True
+            needed = max(needed, 2*(self.pad + max(-offset-top, offset+bottom)))
+        return needed, estimated
 
     def paint(self, svg, ids, x, y, legacy=None):
         t, a = self.tag, self.a
         w,h = self.wh
         name = a.get('id')
+        if self.reflow and (x < -.1 or y < -.1 or x+w > int(svg.get('width'))+.1 or
+                            y+h > int(svg.get('height'))+.1):
+            print(f'warning: line {self.line}: reflow extends beyond canvas, increase canvas size',
+                  file=sys.stderr)
         if name is not None:
             check(re.fullmatch(r'[a-zA-Z_][\w-]{0,63}', name) and name not in ids,
                   f'invalid or duplicate id={name}')
@@ -230,7 +300,6 @@ class Node:
         elif stroke!='none' or style['fill']!='none':
             draw('rect', x=x, y=y, width=w, height=h, rx=num(a.get('r',0)))
         p = self.pad
-        needed, estimated = 0, False
         for i,line in enumerate(self.lines):
             attrs = {'x':x+p+self.align*(w-2*p), 'y':y+h/2+(i-(len(self.lines)-1)/2)*self.fs*self.leading+self.fs*.35,
                      'fill':color(self.ink), 'text-anchor':('start','middle','end')[int(2*self.align)],
@@ -238,23 +307,23 @@ class Node:
             run = None
             if self.metrics and line:
                 run = self.metrics(line, self.fs, t=='b')
-                if run and run[0] > w-2*p+.1:
+                if run and 'wrap' in a:
+                    origin = attrs['x'] - self.align*run[0]
+                    edge = int(svg.get('width'))
+                    if origin < self.fs or origin+run[0] > edge-self.fs:
+                        left, right = self.metrics.horizontal(line, run)
+                        if origin+left < -.01 or origin+right > edge+.01:
+                            print(f'warning: line {self.line}: ink extends beyond canvas, '
+                                  'leave more space at the edge', file=sys.stderr)
+                    if run[0] > w-2*p+1e-8:
+                        print(f'warning: line {self.line}: word exceeds width by {run[0]-w+2*p:.1f}px, '
+                              'increase wrap width or split with |', file=sys.stderr)
+                elif run and run[0] > w-2*p+.1:
                     print(f'warning: label exceeds width by {run[0]-w+2*p:.1f}px, increase s or split with |', file=sys.stderr)
-            if len(self.lines)>1 and line.strip():
-                # Check resolved, padded dimensions after flow. Lines keep
-                # their original positions even when a manual break is empty.
-                offset = (i-(len(self.lines)-1)/2)*self.fs*self.leading
-                bounds = self.metrics.vertical(line, run) if run else None
-                if legacy:
-                    bounds = legacy(line, self.fs, t=='b')
-                if bounds:
-                    top, bottom = bounds
-                else:
-                    # Approximate system font around the SVG baseline (+.35em).
-                    top, bottom = -.55*self.fs, .60*self.fs
-                    estimated = True
-                needed = max(needed, 2*(p + max(-offset-top, offset+bottom)))
+            if i and 'wrap' in a:
+                attrs['_continuation'] = '1'
             ET.SubElement(svg,'text',{k:str(v) for k,v in attrs.items()}).text = line
+        needed, estimated = self.ink_height(legacy) if len(self.lines)>1 and 'wrap' not in a else (0, False)
         if needed > h+.1:
             line_no = self.line
             where = f'line {line_no}: ' if line_no else ''
@@ -279,6 +348,9 @@ class Node:
                         c.wh[j] = max(0,share if flow and j==k else room[j])
                 u,v = x,y
                 if flow:
+                    if c.reflow and c.wh[1-k] > room[1-k]+.1:
+                        print(f'warning: line {c.line}: wrapped content exceeds <{t}> cross axis, '
+                              'increase the parent size', file=sys.stderr)
                     cross = (room[1-k]-c.wh[1-k])*self.align
                     u += cross if k else cur
                     v += cur if k else cross
@@ -314,7 +386,11 @@ def render(data, style='clean', *, lines=None):
             check(re.fullmatch(r'[A-Za-z_][\w-]{0,63}',name) and name not in TAGS + ('def',) and name not in defs and t in TAGS and not len(e) and not (e.text or '').strip(),
                   f'bad def {name}, use unique name and an earlier tag for as')
             check(not (a.keys()-KEYS) and 'id' not in a, f'bad attributes on def {name}')
-            defs[name] = t,base | a
+            defaults = base | a
+            if 'wrap' in defaults:
+                wrap_width(t, defaults)
+                check(style in ('board2','boardwide'), 'wrap requires board2 or boardwide')
+            defs[name] = t,defaults
     metrics = legacy = None
     if style != 'clean':
         check(style in ('pen','board','board2','boardwide'), 'choose clean, pen, board, board2 or boardwide')

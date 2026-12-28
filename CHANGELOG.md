@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Add opt-in `wrap240` for text, bold text and boxes in board2 and boardwide. Set an outer width and let the bundled font determine the height. XML accepts `wrap="240"`.
+- Recompute nested rows, columns and attached arrows after text or width edits. Absolute positions stay relative to the parent. Wrapped lines share one sketch seed so line count changes leave unrelated strokes stable.
+- Preserve manual breaks and warn about long words, unmeasured system fonts and overflowing layouts. Include a runnable example and regression tests. No new dependencies.
+
 ## 0.2.0
 
 - Add compact line-based .pic notation and a single draw.py entry point for .pic and XML.

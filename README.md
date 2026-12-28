@@ -28,7 +28,7 @@ python scripts/draw.py examples/parcel.pic parcel.png
 
 On Windows, use `py -3` in place of `python3` and activate with `.venv\Scripts\Activate.ps1` in PowerShell. Keep virtual environments out of any skill or plugin you distribute.
 
-The output filename sets the format. Choose a new file since the renderer replaces an existing output. The optional final argument selects the style.
+The output filename sets the format. Choose a fresh output path for draw.py. The optional final argument selects the style.
 
 | Style | Appearance |
 | --- | --- |
@@ -61,6 +61,20 @@ a:a.e b.w
 
 Follow the [short skill guide](skills/piccolo/SKILL.md) and [full reference](skills/piccolo/REFERENCE.md). The .pic notation supports reusable styles, anchored positions, flow groups and manual routes. The default board2 rendering has improved lettering and tracking.
 
+### Wrap a label and reflow the diagram
+
+Use `wrap280` for a fixed 280px width including padding. Edit the first label or change its width in [this example](skills/piccolo/examples/wrap.pic). The column grows with the text and the arrow follows both boxes.
+
+```text
+col pad24 gap40 f22 +fff align=center
+b30:Order review
+box.check wrap280 blue pad14:Check the delivery address and confirm the shipping date
+box.send wrap280 green pad14:Send confirmation
+a:check.s send.n
+```
+
+Run `python3 scripts/draw.py examples/wrap.pic review.svg` from the skill directory. Wrapping is optional on `t`, `b` and `box` in board2 and boardwide. Use `|` for a forced break. Keep a fixed toolbar outside the flow and set a height on the column above it to get overflow warnings.
+
 ## Author XML
 
 ```xml
@@ -78,7 +92,7 @@ The sketch styles draw common Latin letters as reusable outlines and retain invi
 
 ## Check the installation
 
-From the skill directory run `python3 scripts/test.py`, `python3 scripts/test_lines.py` and `python3 scripts/test_height.py`. With the PNG dependency available, run `python scripts/test.py --png` to also check PNG rendering. Invalid path data fails before export; multiline overflow produces diagnostics. See [CHANGELOG.md](CHANGELOG.md) for the v0.2 changes.
+From the skill directory run `python3 scripts/test.py`, `python3 scripts/test_lines.py`, `python3 scripts/test_height.py` and `python3 scripts/test_wrap.py`. With the PNG dependency available, run `python scripts/test.py --png` to also check PNG rendering. Invalid path data fails before export; multiline overflow produces diagnostics. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Third-party notices
 
