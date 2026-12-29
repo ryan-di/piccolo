@@ -1,0 +1,12 @@
+800x292
+=step box 160x64 gray f26
+step.send 114,84c:Submit
+d.check 400,84c 206x124 gray +fff f24:Approved?
+step.live 686,84c +dce7f3 ~45658a #304f73:Publish
+step.edit 400,232c:Revise
+a:send.e check.w
+a ~45658a:check.e live.w
+t22 554,58c #304f73:Yes
+a:check.s edit.n
+t22 430,172c:No
+a:edit.w 114,232 send.s

@@ -1,0 +1,15 @@
+820x286
+=service box 134x58 r10 +f5f6f8 ~546170 #303b4b
+=link a line=mono ~465467
+g.clients 24,62 134x204
+  service.web 0,0:Web editor
+  service.app 0,146:Mobile app
+g.backend 246,22 550x242 r16 +fff ~9da9b8
+  b22 26,18 #455366:Publishing service
+  service.api 98,142c 130x100:API
+  service.jobs 271,142c +dce7f3 ~45658a #304f73:Job queue
+  service.work 449,142c:Worker
+link via=x:web.e api.w30
+link via=x:app.e api.w70
+link:api.e jobs.w
+link:jobs.e work.w
