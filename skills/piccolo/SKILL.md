@@ -7,10 +7,10 @@ UTF-8 .pic starts with WIDTHxHEIGHT. One command per line. Indent only in groups
 
     800x420
     b38 40,18:Build flow
-    =job box 160x64 blue
+    =job box 160x64 gray
     job.a 60,150:Plan
-    job.b 414,150 green:Build
-    a blue:a.e b.w
+    job.b 414,150 blue:Build
+    a gray:a.e b.w
     t20 314,128c:ready
     l ~789,2,6:40,276 740,276
 
@@ -20,7 +20,9 @@ Themes blue green orange red purple gray dark. Override +hex fill, #hex text, ~h
 
 a arrow, l line. Optional line=sketch or line=mono overrides the preset on either. Use comma pairs or earlier id.pin as in a:x.e 280,60 y.n. Use named sides for gaps at both ends. Favor side centers. Split box arrivals at y.w30 and y.w70 (% down w/e, across n/s). Route around labels. Prefer 20px+ and ample padding.
 
-Keep nodes, arrows and meaningful group boundaries. Align peers. Favor neutral outlines and fills. Accent a key path or state. Skip decorative boxes and repeated subtitles.
+Follow the user's stated or known preferences for palette, background, typography and sketchiness. Match the project where unspecified. Otherwise use restrained neutrals on white. Accent key paths or states. Never assume green branding.
+
+Keep nodes, arrows and meaningful group boundaries. Align peers. Skip decorative boxes and repeated subtitles.
 
 Keep source. Run `python3 scripts/draw.py input.pic new.png` or new.svg (Python 3.10+, PNG adds resvg-py==0.6.0). Fresh output only. PNG defaults to 2×. Append `--scale 1` for 1×. Default board2. Or append graphite, blueprint, modern or pencil. Inspect spacing and wrapping.
 
