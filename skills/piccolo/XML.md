@@ -13,7 +13,7 @@ python3 scripts/piccolo.py input.xml out.png board
 python3 scripts/piccolo.py examples/flow.xml sketch.svg pen
 ```
 
-Use Python 3.10+ alone for SVG. PNG requires `resvg-py==0.6.0`. If unavailable, supply the SVG and explain the PNG dependency. Choose a final argument for either format.
+Use Python 3.10+ alone for SVG. PNG requires `resvg-py==0.6.0`. If unavailable, supply the SVG and explain the PNG dependency. Choose a style for either format. PNG renders at 2× by default. Append `--scale 1` after the optional style for 1×. SVG stays at the source size. Both canvas and PNG must fit 8192px per side and 16 MP.
 
 - `clean` (default) uses regular text and precise strokes.
 - `pen` adds warm fills, light hatching and paired strokes.

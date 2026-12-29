@@ -52,5 +52,40 @@ with TemporaryDirectory() as d:
             header = png.read_bytes()[:24]
             assert header[:8]==b'\x89PNG\r\n\x1a\n'
             assert [int.from_bytes(header[i:i+4],'big') for i in (16,20)]==[
-                int(svg.get(k)) for k in ('width','height')]
+                2*int(svg.get(k)) for k in ('width','height')]
+
+        # Both CLIs rasterize at the requested scale without changing layout.
+        for script in (cli,cli.with_name('draw.py')):
+            def export(code, options=(), error=None, ext='.png'):
+                path=Path(d)/('scale'+ext)
+                path.unlink(missing_ok=True)
+                src.write_text(code,encoding='utf8')
+                r=run([sys.executable,'-B',script,src,path,*options],capture_output=True)
+                if error:
+                    assert r.returncode and not path.exists() and error in r.stderr, r.stderr
+                    return
+                assert not r.returncode,r.stderr
+                return path.read_bytes()
+
+            sample='<g s="101 47" bg="fff"><l pen="235 1">3,9 95,40</l></g>'
+            vector=export(sample,ext='.svg')
+            assert ET.fromstring(vector).get('viewBox')=='0 0 101 47'
+            default=export(sample)
+            assert default==export(sample,['--scale','2'])
+            if script!=cli:
+                pic='101x47\nl ~235,1:3,9 95,40'
+                assert export(pic)==default
+                assert export(pic,['--scale','1'])==export(sample,['--scale','1'])
+            for scale in (1,2):
+                data=export(sample,['board2','--scale',str(scale)])
+                assert [int.from_bytes(data[i:i+4],'big') for i in (16,20)]==[101*scale,47*scale]
+            for args in (['--scale'],['--scale','0'],['--scale','3'],['--scale','1.5'],
+                         ['--scale','-1'],['--scale','1','--scale','2']):
+                export(sample,args,b'--scale')
+            export(sample,['--scale','1'],b'PNG',ext='.svg')
+            for size in ('4097 1','2001 2000'):
+                export(f'<g s="{size}" bg="fff"/>',error=b'--scale 1')
+            large='<g s="8192 1" bg="fff"/>'
+            assert int.from_bytes(export(large,['--scale','1'])[16:20],'big')==8192
+            assert ET.fromstring(export(large,ext='.svg')).get('width')=='8192'
 print('Piccolo checks passed')

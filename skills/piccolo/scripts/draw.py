@@ -1,7 +1,6 @@
 """Piccolo line notation. One node per line, no expression evaluation."""
-from pathlib import Path
 import re,sys,xml.etree.ElementTree as ET
-from piccolo import render, check, KEYS, GROUP, TAGS, STYLES
+from piccolo import render, check, KEYS, GROUP, TAGS, options, png_bytes
 from presets import PRINT, PENCIL
 
 SIZE=r'(?:\d+(?:\.\d+)?|[-*])'
@@ -91,15 +90,13 @@ def compile_scene(src,style='board2'):
     return render(xml,style,lines=lines)
 
 def main():
-    if len(sys.argv) not in (3,4):sys.exit('draw.py source.pic output.png|svg [style] '+'|'.join(STYLES))
-    src,out=map(Path,sys.argv[1:3])
     try:
+        src,out,style,scale=options(sys.argv,'board2')
         check(out.suffix in ('.png','.svg') and not out.exists(),'use a fresh .svg or .png path')
-        with src.open('rb') as f:svg=compile_scene(f.read(262145).decode(),*sys.argv[3:])
+        with src.open('rb') as f:svg=compile_scene(f.read(262145).decode(),style)
         if out.suffix=='.png':
-            import resvg_py
             outlined=all(' opacity="0"' in t for t in re.findall(r'<text\b[^>]*>',svg))
-            result=resvg_py.svg_to_bytes(svg_string=svg,skip_system_fonts=outlined)
+            result=png_bytes(svg,scale,skip_system_fonts=outlined)
         else:result=svg.encode()
         with out.open('xb') as f:f.write(result)
     except (OSError,ImportError,ValueError,ET.ParseError) as e:sys.exit(str(e))

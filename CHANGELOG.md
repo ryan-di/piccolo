@@ -2,6 +2,7 @@
 
 ## 0.4.1
 
+- Render PNG at 2× by default. Append `--scale 1` for original dimensions. SVG stays at the authored size.
 - Remove the wash (watercolor) and editorial presets. Use pencil for directional fades and modern for sans lettering.
 - Use bowed arcs, a steady stroke and an asymmetric open V for board, board2 and boardwide arrows. Other presets and ordinary lines retain their defaults.
 - Select `line=sketch` or `line=mono` on an arrow or line, including in named definitions. XML accepts the same options.

@@ -544,6 +544,10 @@ class Node:
                 c.paint(svg, ids, borders, u,v, legacy, open_v)
 
 
+def fits(w,h):
+    return 0<w<=8192 and 0<h<=8192 and w*h<=16000000
+
+
 def render(data, style='clean', *, lines=None):
     check(len(data.encode())<=262144 and '<!' not in data and '<?' not in data and '\0' not in data,
           'use plain XML up to 256 KiB, no DTD, comments, declarations or processing instructions')
@@ -594,7 +598,7 @@ def render(data, style='clean', *, lines=None):
     with located(locations[root]):
         tree = Node(root,defs,metrics=metrics,locations=locations)
     w,h = map(math.ceil,tree.wh)
-    check(0<w<=8192 and 0<h<=8192 and w*h<=16000000, f'line {locations[root]}: set positive canvas s up to 8192 per side, 16 MP')
+    check(fits(w,h), f'line {locations[root]}: set positive canvas s up to 8192 per side, 16 MP')
     svg = ET.Element('svg', xmlns='http://www.w3.org/2000/svg', width=str(w), height=str(h),
                      viewBox=f'0 0 {w} {h}', **{'xml:space':'preserve','font-family':'Liberation Sans, Arial, DejaVu Sans, sans-serif',
                                                'stroke-linejoin':'round','stroke-linecap':'round'})
@@ -614,22 +618,40 @@ def render(data, style='clean', *, lines=None):
     return ET.tostring(svg,encoding='unicode')
 
 
+def options(argv, default):
+    args=argv[3:]
+    scale=2
+    if '--scale' in args:
+        check(len(args) in (2,3) and args[-2]=='--scale' and args[-1] in ('1','2')
+              and args.count('--scale')==1, 'append --scale 1 or --scale 2')
+        check(Path(argv[2]).suffix=='.png','--scale applies only to PNG')
+        args,scale=args[:-2],int(args[-1])
+    check(len(argv)>=3 and len(args)<=1,
+          f'usage: {Path(argv[0]).name} input output [style] [--scale 1|2] '+', '.join(STYLES))
+    return Path(argv[1]),Path(argv[2]),args[0] if args else default,scale
+
+
+def png_bytes(svg, scale, *, skip_system_fonts=False):
+    # Read only our generated opening tag. Never duplicate the full drawing tree.
+    root=ET.fromstring(svg[:svg.index('>')]+'/>')
+    w,h=(int(root.get(k))*scale for k in ('width','height'))
+    check(scale in (1,2) and fits(w,h),
+          'PNG exceeds 8192px per side or 16 MP. Use --scale 1 or a smaller canvas.')
+    import resvg_py
+    return resvg_py.svg_to_bytes(svg_string=svg,zoom=scale,skip_system_fonts=skip_system_fonts)
+
+
 if __name__=='__main__':
-    if len(sys.argv) not in (3,4):
-        sys.exit('usage: piccolo.py input.xml out.svg|out.png [style] '+'|'.join(STYLES))
-    src,out = map(Path,sys.argv[1:3])
+    src = None
     try:
+        src,out,style,scale=options(sys.argv,'clean')
         check(src.resolve()!=out.resolve() and not (out.exists() and src.samefile(out)) and out.suffix in ('.svg','.png'), 'choose a separate .svg or .png')
         with src.open('rb') as f:
-            svg = render(f.read(262145).decode(),*sys.argv[3:])
-        if out.suffix=='.png':
-            import resvg_py
-            out.write_bytes(resvg_py.svg_to_bytes(svg_string=svg))
-        else:
-            out.write_bytes(svg.encode())
+            svg = render(f.read(262145).decode(),style)
+        out.write_bytes(png_bytes(svg,scale) if out.suffix=='.png' else svg.encode())
     except ImportError as e:
         if e.name!='resvg_py':
             sys.exit(f'Sketch mode needs the complete skill folder ({e})')
         sys.exit('PNG requires python3 -m pip install resvg-py==0.6.0')
     except (ValueError, OSError, ET.ParseError) as e:
-        sys.exit(f'{src}: {e}')
+        sys.exit(f'{src}: {e}' if src else str(e))

@@ -28,7 +28,7 @@ python scripts/draw.py examples/parcel.pic parcel.png
 
 On Windows, use `py -3` in place of `python3` and activate with `.venv\Scripts\Activate.ps1` in PowerShell. Keep virtual environments out of any skill or plugin you distribute.
 
-The output filename sets the format. Choose a fresh output path for draw.py. The optional final argument selects the style.
+The output filename sets the format. Choose a fresh output path for draw.py. The optional style follows the filename. PNG defaults to 2× in each dimension, rendered directly from the vector scene. Append `--scale 1` for the authored size, as in `python3 scripts/draw.py examples/parcel.pic small.png board2 --scale 1`. Both the canvas and final raster must fit 8192px per side and 16 MP. SVG dimensions and source coordinates stay unchanged.
 
 | Style | Appearance |
 | --- | --- |

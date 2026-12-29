@@ -10,7 +10,7 @@ python3 scripts/draw.py examples/flow.xml legacy.svg board
 python3 scripts/draw.py examples/wrap.pic wrap.svg
 ```
 
-Use Python 3.10+ and a fresh destination file. PNG additionally requires resvg-py 0.6.0. For legacy XML, scripts/piccolo.py preserves the old interface and clean default. See XML.md for the full XML reference. draw.py reads either notation and defaults to board2 for both.
+Use Python 3.10+ and a fresh destination file. PNG additionally requires resvg-py 0.6.0. PNG renders at 2× directly from vectors. For 1× append `--scale 1` after the optional style. SVG keeps the authored size. Both the canvas and final raster must fit 8192px per side and 16 MP. For legacy XML, scripts/piccolo.py preserves the old interface and clean default. See XML.md for the full XML reference. draw.py reads either notation and defaults to board2 for both.
 
 ## Curated presets
 
@@ -79,7 +79,7 @@ a via=x:app.e check.w70
 
 On `a` and `l`, append an integer from 25 to 75 to a side. Percentages run top to bottom on west/east and left to right on north/south. They follow the final bounding rectangle after layout. Use plain side centers for diamonds and ellipses. For three arrivals on a tall box, try `w25`, `w`, `w75`. Check tip spacing at export size. If crowded, enlarge the side or use another side. Repeated pins share a logical target. If midpoint bends overlap, use direct lines or distinct bends. Later nodes paint on top.
 
-Use named sides such as `a:send.e review.w30` for a small gap at each painted border or fill. With 2px strokes and a perpendicular approach, each end retreats 4.5px from its pin, usually leaving 2–3 clear pixels. Thick strokes and oblique approaches need more room. Corner pins use the approach direction. Bends and logical vertices such as `edge.p0` stay fixed.
+Use named sides such as `a:send.e review.w30` for a small gap at each painted border or fill. With 2px strokes and a perpendicular approach, each end retreats 4.5px from its pin, usually leaving 2–3 clear layout pixels. Thick strokes and oblique approaches need more room. Corner pins use the approach direction. Bends and logical vertices such as `edge.p0` stay fixed.
 
 Each end uses at most 45% of its first nonzero leg, or 25% each when both ends share one leg. Leave a longer, straighter approach if warned. Very short arrows can still be hard to read. Piccolo does not reroute a line that crosses a shape. Use coordinates for exact contact. Centers, unpainted layout bounds, line vertices, plain lines and free paths keep their exact positions.
 
