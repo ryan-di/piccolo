@@ -17,7 +17,7 @@ python3 scripts/draw.py examples/flow.xml flow.svg board
 python3 scripts/draw.py examples/trail.xml trail.svg pen
 ```
 
-SVG needs only Python’s standard library. For PNG, use a virtual environment and add the optional rasterizer.
+Piccolo defaults to sharing a single SVG. This vector format scales cleanly and needs only Python’s standard library to render. For a requested PNG or a preview where SVG cannot display inline, use a virtual environment and add the optional rasterizer.
 
 ```sh
 python3 -m venv .venv
@@ -42,7 +42,7 @@ The output filename sets the format. Choose a fresh output path for draw.py. The
 | `blueprint` | Monospaced lettering, technical outlines and cool accents. |
 | `modern` | Clear sans typography, rounded themed boxes and muted fills. |
 
-Try `python3 scripts/draw.py examples/wrap.pic review.png modern` from the skill directory. Use a fresh destination each time. Review wrapping after changing styles. See the [preset reference](skills/piccolo/REFERENCE.md#curated-presets).
+Try `python3 scripts/draw.py examples/wrap.pic review.svg modern` from the skill directory. Use a fresh destination each time. Review wrapping after changing styles. See the [preset reference](skills/piccolo/REFERENCE.md#curated-presets).
 
 For freehand curves, start with the [illustration guide](skills/piccolo/ART.md). The [wireframe guide](skills/piccolo/UI.md) shows how to combine a stack of items with a fixed footer. Use PNG for a consistent view of pencil grain across viewers.
 

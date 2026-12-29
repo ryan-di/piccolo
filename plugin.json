@@ -12,7 +12,7 @@
         "longDescription": "Create flowcharts, charts, maps, wireframes and illustrations with nine styles, including graphite and colored pencil. Keep the .pic or XML to edit the drawing and export locally with Python.",
         "logo": "./assets/icon.svg",
         "composerIcon": "./assets/icon.svg",
-        "defaultPrompt": "Draw a diagram of a review process and give me the rendered PNG."
+        "defaultPrompt": "Draw a diagram of a review process and return it as SVG."
       }
     }
   }

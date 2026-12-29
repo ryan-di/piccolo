@@ -4,7 +4,6 @@ Piccolo runs locally without registration or a server. Run from the skill direct
 
 ```sh
 python3 scripts/draw.py examples/parcel.pic parcel.svg
-python3 scripts/draw.py examples/parcel.pic parcel.png
 python3 scripts/draw.py examples/parcel.pic loose.svg boardwide
 python3 scripts/draw.py examples/flow.xml legacy.svg board
 python3 scripts/draw.py examples/wrap.pic wrap.svg
@@ -14,7 +13,7 @@ Use Python 3.10+ and a fresh destination file. PNG additionally requires resvg-p
 
 ## Curated presets
 
-Append a single lowercase name to the CLI command, for example `python3 scripts/draw.py examples/wrap.pic note.png modern`. Skip the name for board2. Use the same source to try different finishes. Fonts change line breaks and group sizes. Check labels, spacing and routes after switching.
+Append a single lowercase name to the CLI command, for example `python3 scripts/draw.py examples/wrap.pic note.svg modern`. Skip the name for board2. Use the same source to try different finishes. Fonts change line breaks and group sizes. Check labels, spacing and routes after switching.
 
 | Name | Appearance and usage |
 | --- | --- |
@@ -28,7 +27,7 @@ Pencil accepts `fade=n`, `fade=s`, `fade=e` or `fade=w` on a filled path. The pi
 
 ## Colored pencil
 
-Use `python3 scripts/draw.py scene.pic drawing.png pencil`. A short size header gives warm paper. Ordinary shapes, wrapping, arrowheads and routes retain board2 coordinates. Paths also get pressure, taper and broken fibers. The SVG contains groups of editable vector marks and retains each centerline as `data-curve`. Edit the .pic for reproducible changes. A seeded SVG grain filter needs viewer support. No bitmap or font download is involved.
+Use `python3 scripts/draw.py scene.pic drawing.svg pencil`. A short size header gives warm paper. Ordinary shapes, wrapping, arrowheads and routes retain board2 coordinates. Paths also get pressure, taper and broken fibers. The SVG contains groups of editable vector marks and retains each centerline as `data-curve`. Edit the .pic for reproducible changes. A seeded SVG grain filter needs viewer support. No bitmap or font download is involved.
 
     300x200
     =ink path ~373235,6

@@ -24,6 +24,6 @@ Follow the user's stated or known preferences for palette, background, typograph
 
 Keep nodes, arrows and meaningful group boundaries. Align peers. Skip decorative boxes and repeated subtitles.
 
-Keep source. Run `python3 scripts/draw.py input.pic new.png` or new.svg (Python 3.10+, PNG adds resvg-py==0.6.0). Fresh output only. PNG defaults to 2×. Append `--scale 1` for 1×. Default board2. Or append graphite, blueprint, modern or pencil. Inspect spacing and wrapping.
+Keep source. Return SVG alone by default. Run `python3 scripts/draw.py input.pic new.svg` (Python 3.10+). Use .png on request or for a preview where SVG can't display inline (resvg-py==0.6.0, 2× by default, `--scale 1` for 1×). Fresh output only. Default board2. Or append graphite, blueprint, modern or pencil. Inspect spacing and wrapping.
 
 As needed, see [paths and illustration](ART.md), [wireframes](UI.md), [layout and presets](REFERENCE.md) or [XML](XML.md).

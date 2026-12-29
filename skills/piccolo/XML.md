@@ -9,7 +9,7 @@ Write a UTF-8 XML tree rooted in `row`, `col` or `g`. Omit declarations, DTDs an
 
 ```sh
 python3 scripts/piccolo.py input.xml out.svg
-python3 scripts/piccolo.py input.xml out.png board
+python3 scripts/piccolo.py input.xml board.svg board
 python3 scripts/piccolo.py examples/flow.xml sketch.svg pen
 ```
 
