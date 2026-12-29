@@ -13,8 +13,9 @@ SHAPE = ('box', 'o', 'd')
 TAGS = GROUP + MARK + SHAPE + ('t', 'b')
 KEYS = 'id at s bg r pen ink fs pad align gap via line wrap fade p shade'.split()
 CURATED = ('graphite','blueprint','modern')
-MEASURED = ('board2','boardwide') + CURATED + ('pencil',)
-STYLES = ('clean','pen','board') + MEASURED
+MEASURED = ('board',) + CURATED + ('pencil',)
+STYLES = ('clean','pen') + MEASURED
+WRAP_ERROR = 'wrap requires one of ' + ', '.join(MEASURED)
 PORTS = 'nw n ne w c e sw s se'.split()
 
 
@@ -331,7 +332,7 @@ class Node:
         self.reflow = 'wrap' in a
         if self.reflow:
             w = wrap_width(t, a)
-            check(metrics, 'wrap requires board2, boardwide or a curated preset')
+            check(metrics, WRAP_ERROR)
             self.size = [str(w), '-']
             self.lines = list(wrap_lines(self.lines or [''], w-2*p, metrics, self.fs, t=='b', self.line))
         self.leading = (1.54 if len(self.lines)>1 else 1.32) if metrics else 1.2
@@ -551,7 +552,7 @@ def fits(w,h):
 def render(data, style='clean', *, lines=None):
     check(len(data.encode())<=262144 and '<!' not in data and '<?' not in data and '\0' not in data,
           'use plain XML up to 256 KiB, no DTD, comments, declarations or processing instructions')
-    check(style in STYLES, 'choose ' + ', '.join(STYLES))
+    check(style in STYLES, f'unknown style {style!r}, choose ' + ', '.join(STYLES))
     root = ET.fromstring(data)
     check(root.tag in GROUP, 'root must be row, col or g')
     check(sum(1 for _ in root.iter())<=4096, 'limit 4096 elements')
@@ -580,21 +581,21 @@ def render(data, style='clean', *, lines=None):
             path_options(t,defaults)
             if 'wrap' in defaults:
                 wrap_width(t, defaults)
-                check(style in MEASURED, 'wrap requires board2, boardwide or a curated preset')
+                check(style in MEASURED, WRAP_ERROR)
             defs[name] = t,defaults
     metrics = legacy = None
     if style != 'clean':
         if str(Path(__file__).resolve().parent) not in sys.path:
             sys.path.insert(0,str(Path(__file__).resolve().parent))
-        from sketch import lettering, legacy_vertical, paint, Typography
+        from sketch import lettering, pen_vertical, paint, Typography
         from presets import PRINT
-        if style in ('board','pen'):
-            legacy = legacy_vertical(style)
+        if style=='pen':
+            legacy = pen_vertical()
         elif style in PRINT:
             metrics = Typography(style)
             root.attrib.setdefault('ink', PRINT[style].ink)
         else:
-            metrics = lettering({'pencil':'board2', 'graphite':'boardwide'}.get(style, style))
+            metrics = lettering(style)
     with located(locations[root]):
         tree = Node(root,defs,metrics=metrics,locations=locations)
     w,h = map(math.ceil,tree.wh)
@@ -603,7 +604,7 @@ def render(data, style='clean', *, lines=None):
                      viewBox=f'0 0 {w} {h}', **{'xml:space':'preserve','font-family':'Liberation Sans, Arial, DejaVu Sans, sans-serif',
                                                'stroke-linejoin':'round','stroke-linecap':'round'})
     with located(locations[root]):
-        tree.paint(svg,{},{},0,0,legacy,style in ('board','board2','boardwide'))
+        tree.paint(svg,{},{},0,0,legacy,style=='board')
     if style != 'clean':
         paint(svg, style, width, metrics)
         if style=='pencil':

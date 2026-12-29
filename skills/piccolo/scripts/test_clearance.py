@@ -108,7 +108,7 @@ class Clearance(unittest.TestCase):
         code = self.scene+'box.y 314,60 50x120\na:x.e y.w'
         for style in STYLES:
             # Tapered heads already cap arm length at 45% of the shaft.
-            tapered = style in ('board','board2','boardwide')
+            tapered = style == 'board'
             with contextlib.redirect_stderr(io.StringIO()) as log:
                 self.assertAlmostEqual(heads(svg(code,style))[0][3],2 if tapered else 1.4)
             self.assertIn('limited arrow clearance',log.getvalue())
@@ -134,26 +134,25 @@ class Clearance(unittest.TestCase):
         for sw in (1,2,3,5,8):
             for end in ('230,40','15,40','35,125','120,30 120,110','210,92 210,92'):
                 src=f'260x160 +fff\na ~125,{sw}:30,40 {end}'
-                for style in ('board','board2','boardwide'):
-                    tree=svg(src,style)
-                    self.assertEqual(heads(tree),heads(svg(src,'clean')))
-                    shaft,tip=tree[-2:]
-                    self.assertEqual(shaft.get('fill'),'none')
-                    self.assertLess(float(shaft.get('stroke-width')),sw)
-                    self.assertEqual(tip.get('d').count('A'),2)
-                    self.assertNotIn('stroke-dasharray',tip.attrib)
-                    self.assertEqual(tip.get('stroke'),'none')
-                    self.assertEqual(len(tree),5)
-                    self.assertFalse('filter' in shaft.attrib or 'filter' in tip.attrib)
-                    self.assertNotIn('C',shaft.get('d'))
-                    w=float(shaft.get('stroke-width'))
-                    for r in re.findall(r'A([0-9.e+-]+) ',tip.get('d')):
-                        self.assertAlmostEqual(2*float(r)*heads(tree)[0][-1],w)
-                    self.assertEqual(shaft.get('stroke'),tip.get('fill'))
+                tree=svg(src,'board')
+                self.assertEqual(heads(tree),heads(svg(src,'clean')))
+                shaft,tip=tree[-2:]
+                self.assertEqual(shaft.get('fill'),'none')
+                self.assertLess(float(shaft.get('stroke-width')),sw)
+                self.assertEqual(tip.get('d').count('A'),2)
+                self.assertNotIn('stroke-dasharray',tip.attrib)
+                self.assertEqual(tip.get('stroke'),'none')
+                self.assertEqual(len(tree),5)
+                self.assertFalse('filter' in shaft.attrib or 'filter' in tip.attrib)
+                self.assertNotIn('C',shaft.get('d'))
+                w=float(shaft.get('stroke-width'))
+                for r in re.findall(r'A([0-9.e+-]+) ',tip.get('d')):
+                    self.assertAlmostEqual(2*float(r)*heads(tree)[0][-1],w)
+                self.assertEqual(shaft.get('stroke'),tip.get('fill'))
 
     def test_nearby_bend(self):
         # A 4px head used to reach back across the preceding vertical leg.
-        tree=svg('220x200\na ~123,4:30,40 140,40 140,120 160,120','board2')
+        tree=svg('220x200\na ~123,4:30,40 140,40 140,120 160,120','board')
         x,y,angle,scale=heads(tree)[0]
         self.assertEqual((x,y,angle),(160,120,0))
         for arm in tree[-1].get('d').split('M')[1:]:
@@ -164,12 +163,11 @@ class Clearance(unittest.TestCase):
 
     def test_arrow_and_line(self):
         code='<g s="280 120"><l pen="123 2">10,30 260,30</l><a pen="123 2 6">10,90 260,90</a></g>'
-        for style in ('board','board2','boardwide'):
-            tree=svg(code,style)
-            self.assertIn('C',tree[-3].get('d'))
-            self.assertEqual(tree[-2].get('stroke-dasharray'),'6.0 4.5')
-            self.assertNotIn('stroke-dasharray',tree[-1].attrib)
-            self.assertEqual(heads(tree)[0][:2],(260,90))
+        tree=svg(code,'board')
+        self.assertIn('C',tree[-3].get('d'))
+        self.assertEqual(tree[-2].get('stroke-dasharray'),'6.0 4.5')
+        self.assertNotIn('stroke-dasharray',tree[-1].attrib)
+        self.assertEqual(heads(tree)[0][:2],(260,90))
 
     def test_independent_line_styles(self):
         for preset in STYLES:
@@ -191,9 +189,8 @@ class Clearance(unittest.TestCase):
 
     def test_default_and_definitions(self):
         code='240x90\na:15,45 220,45'
-        for preset in ('board','board2','boardwide'):
-            self.assertEqual(compile_scene(code,preset),
-                             compile_scene(code.replace('a:','a line=sketch:'),preset))
+        self.assertEqual(compile_scene(code,'board'),
+                         compile_scene(code.replace('a:','a line=sketch:'),'board'))
         doc=svg('240x90\n=edge a line=mono\nedge:15,15 220,15\nedge line=sketch:15,70 220,70')
         self.assertNotIn('Q',doc[-4].get('d'))
         self.assertIn('Q',doc[-2].get('d'))
@@ -242,7 +239,7 @@ class Clearance(unittest.TestCase):
         for w in [300,120]:
             code = (f'500x400\ncol 80,40 gap40 align=start\n box.x wrap{w}:A longer label for review\n'
                     ' box.y 120x60:Next\na via=y:x.s y.n\na via=x:0,30 x.w70')
-            tree = svg(code,'board2')
+            tree = svg(code,'board')
             u,v,_,_ = heads(tree)[0]
             self.assertGreater(v,previous)
             self.assertEqual(u,140)

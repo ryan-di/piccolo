@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- Use `board` for the measured Patrick Hand style previously called `board2`. It remains the default in `draw.py` for both .pic and XML, including wrapped labels.
+- Remove the older Board rendering and the `boardwide` preset. Replace explicit `board2` or `boardwide` arguments with `board`. Graphite keeps its wider Architects Daughter lettering.
+
 ## 0.4.1
 
 - Render PNG at 2× by default. Append `--scale 1` for original dimensions. SVG stays at the authored size.

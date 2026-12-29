@@ -10,7 +10,7 @@ COLORS=dict(blue=('e2efff','21568c'),green=('dcf6e9','096449'),orange=('ffedd7',
             red=('ffebe9','9c3327'),purple=('f0eaff','674299'),gray=('f1f5f9','47576c'),
             dark=('19334c','19334c'))
 
-def scene(src, *, lines=None, style='board2'):
+def scene(src, *, lines=None, style='board'):
     profile = PRINT.get(style)
     colors = profile.colors if profile else PENCIL if style=='graphite' else COLORS
     check(0<len(src.encode())<=262144 and '\0' not in src,'empty or over 256 KiB')
@@ -82,7 +82,7 @@ def scene(src, *, lines=None, style='board2'):
     check(root is not None,'missing root')
     return ET.tostring(root,encoding='unicode')
 
-def compile_scene(src,style='board2'):
+def compile_scene(src,style='board'):
     if src.lstrip().startswith('<'):
         return render(src,style)
     lines=[]
@@ -91,7 +91,7 @@ def compile_scene(src,style='board2'):
 
 def main():
     try:
-        src,out,style,scale=options(sys.argv,'board2')
+        src,out,style,scale=options(sys.argv,'board')
         check(out.suffix in ('.png','.svg') and not out.exists(),'use a fresh .svg or .png path')
         with src.open('rb') as f:svg=compile_scene(f.read(262145).decode(),style)
         if out.suffix=='.png':

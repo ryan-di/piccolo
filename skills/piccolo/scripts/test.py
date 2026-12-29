@@ -25,7 +25,15 @@ with TemporaryDirectory() as d:
     clean = points(call(flow))
     for name in ['pen','board']:
         result = call(flow,style=[name])
-        assert points(result)==clean and result.find('.//{*}use') is not None
+        actual = points(result)
+        assert result.find('.//{*}use') is not None
+        if name == 'pen':
+            assert actual == clean
+        else:
+            # Measured lettering moves free captions, leaving pins and centered labels fixed.
+            captions = {'Where does a return go?', 'Yes', 'No'}
+            assert [x for x in actual if x[0] not in captions] == [x for x in clean if x[0] not in captions]
+            assert [x[0] for x in actual] == [x[0] for x in clean]
         assert ET.tostring(result)==ET.tostring(call(flow,style=[name]))
     arrow = call('<g s="64 30" bg="fff"><a pen="369 3 6">22,15 32,15</a></g>',style=['board'])
     assert arrow[2].get('fill')=='#fff' and len(arrow)==5
@@ -77,7 +85,7 @@ with TemporaryDirectory() as d:
                 assert export(pic)==default
                 assert export(pic,['--scale','1'])==export(sample,['--scale','1'])
             for scale in (1,2):
-                data=export(sample,['board2','--scale',str(scale)])
+                data=export(sample,['board','--scale',str(scale)])
                 assert [int.from_bytes(data[i:i+4],'big') for i in (16,20)]==[101*scale,47*scale]
             for args in (['--scale'],['--scale','0'],['--scale','3'],['--scale','1.5'],
                          ['--scale','-1'],['--scale','1','--scale','2']):

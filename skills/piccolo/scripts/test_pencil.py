@@ -45,7 +45,7 @@ class Pencil(unittest.TestCase):
         bottoms=[]
         for w in [320,130]:
             code=f'col 220,12 gap30\n box.x blue wrap{w} pad12:Review and check the shipment date\n box.y green 172x52:Done\na:30,50 x.w30\na:30,85 x.w70\na:x.s y.n'
-            before,after=render(code,'board2'),render(code)
+            before,after=render(code,'board'),render(code)
             self.assertEqual(tips(before),tips(after))
             self.assertEqual(len(tips(after)),3)
             bottoms.append(tips(after)[-1])
@@ -74,7 +74,7 @@ class Pencil(unittest.TestCase):
                   'path +abc shade=40 shade=60','path +aac shade=nan','path +abc shade=-181']:
             with self.assertRaisesRegex(ValueError,'line 2'):
                 render(x+':M0 0L20 30')
-        for style in ('clean','board2','graphite','blueprint','modern'):
+        for style in ('clean','board','graphite','blueprint','modern'):
             with self.assertRaisesRegex(ValueError,'pencil'):
                 render('path p=191:M10 10L20 20',style)
         for f in 'nsew':

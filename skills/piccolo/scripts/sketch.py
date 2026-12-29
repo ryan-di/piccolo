@@ -106,19 +106,17 @@ def ink_bounds(font, s, baseline, sy, weight):
     return baseline-top*sy, baseline-bottom*sy
 
 
-def legacy_scale(pen, size, bold):
-    sy = size*(1.08 if pen else .95)/144
-    weight = (4.5 if pen else 4) if bold else (.7 if pen else .9)
-    return sy, weight, 0 if pen else .055*size
+def pen_scale(size, bold):
+    return size*1.08/144, 4.5 if bold else .7
 
 
-def legacy_vertical(style):
-    font = load_face(style)
+def pen_vertical():
+    font = load_face('pen')
     def measure(s, size, bold):
         if any(c not in font for c in s):
             return None
-        sy, weight, shift = legacy_scale(style=='pen', size, bold)
-        return ink_bounds(font, s, .35*size-shift, sy, weight)
+        sy, weight = pen_scale(size, bold)
+        return ink_bounds(font, s, .35*size, sy, weight)
     return measure
 
 
@@ -141,8 +139,9 @@ class Typography:
 
 def lettering(style):
     # The same native advances set both flow sizes and painted anchors.
-    narrow = style=='board2'
-    face = {'board2':'pen', 'boardwide':'board'}.get(style,style)
+    # The asset names predate the presets. Graphite keeps Architects Daughter.
+    face = {'board':'pen', 'pencil':'pen', 'graphite':'board'}.get(style,style)
+    narrow = face=='pen'
     font = load_face(face)
     def run(s, size, bold):
         if any(c not in font for c in s):
@@ -226,9 +225,8 @@ def paint(svg, preset, width, metrics=None):
             y += face.baseline*sy - .35*size
         else:
             span = sum(font[c][0] for c in s)
-            sy, weight, shift = legacy_scale(pen, size, bold)
-            y -= shift
-            sx = min(sy*(1.15 if pen else 1),width(s)*size*(1.05 if bold else 1)/max(1,span))
+            sy, weight = pen_scale(size, bold)
+            sx = min(sy*1.15,width(s)*size*(1.05 if bold else 1)/max(1,span))
             extent, step = span*sx,0
         origin = {'start':0,'middle':.5,'end':1}[el.get('text-anchor')]
         ink = el.get('fill')

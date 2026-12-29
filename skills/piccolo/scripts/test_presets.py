@@ -5,7 +5,8 @@ import unittest
 from xml.etree import ElementTree as ET
 
 from draw import compile_scene
-from piccolo import CURATED
+from piccolo import CURATED, STYLES
+from sketch import load_face
 
 
 def scene(source, preset):
@@ -57,8 +58,20 @@ class Presets(unittest.TestCase):
         tree,_ = scene(source,'graphite')
         self.assertEqual(tree.find('{*}rect').get('fill'),'#ffffff')
 
+    def test_single_board(self):
+        self.assertEqual([s for s in STYLES if s.startswith('board')], ['board'])
+        for source in ('col\nbox wrap80:Hello world',
+                       '<col><box wrap="80">Hello world</box></col>'):
+            svg = compile_scene(source)
+            self.assertEqual(svg, compile_scene(source, 'board'))
+            self.assertEqual(len(ET.fromstring(svg).findall('{*}text')), 2)
+            for style, face in [('board','pen'), ('graphite','board')]:
+                root = ET.fromstring(compile_scene(source, style))
+                glyph = root.find(".//{*}path[@id='u72']")
+                self.assertEqual(glyph.get('d'), load_face(face)['H'][1])
+
     def test_removed_styles(self):
-        for style in ('wash','watercolor','editorial'):
+        for style in ('wash','watercolor','editorial','board2','boardwide'):
             with self.assertRaisesRegex(ValueError,'choose '):
                 compile_scene('120x90\nt 0,0:Hello', style)
 

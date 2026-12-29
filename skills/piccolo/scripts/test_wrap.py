@@ -8,7 +8,7 @@ from draw import compile_scene
 from sketch import lettering
 
 
-def draw(src, preset='board2'):
+def draw(src, preset='board'):
     stream = io.StringIO()
     with contextlib.redirect_stderr(stream):
         root = ET.fromstring(compile_scene(src, preset))
@@ -21,7 +21,7 @@ def labels(root):
 
 class WrapTests(unittest.TestCase):
     def test_measurement(self):
-        for preset in ('board2', 'boardwide'):
+        for preset in ('board', 'graphite'):
             measure = lettering(preset)
             for size in (18, 22, 32):
                 phrase = 'Plan and test'
@@ -68,8 +68,8 @@ class WrapTests(unittest.TestCase):
         for src in ('=card box 60x60\ncard wrap70:X', '=card box wrap70\ncard *x-:X'):
             with self.assertRaisesRegex(ValueError,'line 3:'):
                 draw('300x180\n'+src)
-        for style in ('clean','pen','board'):
-            with self.assertRaisesRegex(ValueError,'board2'):
+        for style in ('clean','pen'):
+            with self.assertRaisesRegex(ValueError,'board'):
                 draw('200x150\nbox wrap90:G',style)
 
     def test_reflow_and_overlay(self):
@@ -94,11 +94,11 @@ class WrapTests(unittest.TestCase):
         self.assertEqual(before,after)
 
     def test_empty_and_whitespace(self):
-        for preset in ('board2','boardwide'):
+        for preset, fill in (('board','#ffedd7'),('graphite','#b9b9b9')):
             def fixed(label):
                 src = f'600x480\nbox 10,10 wrap156 blue:{label}\nbox 270,40 220x136 orange:Fixed'
                 root, _ = draw(src, preset)
-                return [p.get('d') for p in root.findall('{*}path') if p.get('fill')=='#ffedd7']
+                return [p.get('d') for p in root.findall('{*}path') if p.get('fill')==fill]
             self.assertTrue(fixed(''))
             self.assertEqual(fixed(''), fixed('Hello'))
             root, msg = draw('col\nt20 wrap120:Book          |    Book|||',preset)
@@ -107,7 +107,7 @@ class WrapTests(unittest.TestCase):
             self.assertGreater(int(draw('col\nt wrap120:',preset)[0].get('height')),0)
 
     def test_ink_outside_canvas(self):
-        for preset in ('board2','boardwide'):
+        for preset in ('board','graphite'):
             src = '150x170\nb74 0,0 wrap120{}:j'
             self.assertIn('canvas', draw(src.format(''),preset)[1])
             self.assertFalse(draw(src.format(' pad16'),preset)[1])
@@ -115,7 +115,7 @@ class WrapTests(unittest.TestCase):
     def test_width_edit_and_arrow_tips(self):
         src = ('450x450\ncol 20,20 gap40\n box.x wrap{} pad8 blue:{}\n'
                ' box.y 150x48 green:Next\na via=y:x.s y.n')
-        for preset in ('board2','boardwide'):
+        for preset in ('board','graphite'):
             def tips(width):
                 tree, msg = draw(src.format(width, 'Book Book Book Book'), preset)
                 self.assertFalse(msg)
@@ -128,7 +128,7 @@ class WrapTests(unittest.TestCase):
     def test_tall_label_and_unsupported_alias(self):
         with self.assertRaisesRegex(ValueError, 'taller than 8192'):
             draw('col\nt22 wrap100:'+'A|'*260)
-        with self.assertRaisesRegex(ValueError, 'board2'):
+        with self.assertRaisesRegex(ValueError, 'board'):
             draw('200x200\n=card box wrap120', 'clean')
 
     def test_frame_limits(self):
