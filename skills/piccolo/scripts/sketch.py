@@ -252,21 +252,6 @@ def paint(svg, preset, width, metrics=None):
         el.set('opacity','0')
         svg.append(el)
 
-    def head(points,sw,rand):
-        # Open pen arms, independently tapered from the same pinned tip.
-        size = min(max(12, 6*sw), 40, .45*sum(math.dist(u,v) for u,v in zip(points,points[1:])))
-        scale = max(2,sw)
-        d = ''
-        for sign in (-1,1):
-            a = math.radians(sign*rand(24,32))
-            axis = complex(-math.cos(a),math.sin(a))/scale
-            L = size*rand(.85,1.15)
-            def point(t,w):
-                z = axis*complex(t*L,w*sw*(1.14 if sw<=3 else 1))
-                return f'{z.real:.3f} {z.imag:.3f}'
-            d += f'M{point(0,.42)}Q{point(.3,.72)} {point(1,.14)} Q{point(1.04,0)} {point(1,-.16)} Q{point(.45,-.65)} {point(0,-.4)}Z'
-        return d
-
     def brush(x,y,u,v):
         nonlocal done
         # Keep a thin central curve through each pin. Vary pressure on both sides.
@@ -347,7 +332,7 @@ def paint(svg, preset, width, metrics=None):
                 extra_lines += 1
             label(el)
             continue
-        if pencil:
+        if pencil or tag=='_line':
             svg.append(el)
             continue
         if flat:
@@ -363,8 +348,6 @@ def paint(svg, preset, width, metrics=None):
             if 'rotate(' in a.get('transform',''):
                 a.pop('stroke-dasharray',None)
                 if not pen:
-                    # Piccolo emits each arrowhead immediately after its route.
-                    a.update(d=head(pts,sw,rand),stroke='none')
                     svg.append(el)
                     continue
                 a.update(d='M-5 -2.4Q-2 -1.2 0 0Q-2.2 .8 -5 2.4',stroke=a['fill'],fill='none')

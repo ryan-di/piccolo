@@ -355,7 +355,7 @@ def finish(svg,validate):
             continue
         if ink is None:
             ink=add(svg,'g',filter='url(#tooth)')
-        if el.tag in ('g','text') or 'rotate(' in a.get('transform',''):
+        if el.tag in ('g','text','_line') or 'rotate(' in a.get('transform',''):
             ink.append(el)
             continue
         d=geometry(el)

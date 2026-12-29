@@ -13,11 +13,14 @@ def side_pins():
     box = '400x300\nbox.x 100,60 200x120\n'
     for edge, expected in [('n', [(160,60),(240,60)]), ('s', [(160,180),(240,180)]),
                            ('w', [(100,96),(100,144)]), ('e', [(300,96),(300,144)])]:
-        routes = points(box + f'a:20,10 x.{edge}30\na:350,260 x.{edge}70')
-        assert [r[-1] for r in routes] == expected
+        a,b,pins = points(box + f'a.a1:20,10 x.{edge}30\na.a2:350,260 x.{edge}70\nl:a1.p1 a2.p1')
+        assert pins == expected
+        for (start,tip),(x,y) in zip((a,b),pins):
+            assert tip != (x,y)
+            assert abs((tip[0]-x)*(start[1]-y) - (tip[1]-y)*(start[0]-x)) < 1e-6
     assert points(box + 'l:x.n25 180,210 x.e75') == [[(150,60),(180,210),(300,150)]]
     assert points(box + 'a.k via=x:20,40 x.w70\nl:k.p1 x.sw x.w') == [
-        [(20,40),(60,40),(60,144),(100,144)], [(60,40),(100,180),(100,120)]]
+        [(20,40),(60,40),(60,144),(95.5,144)], [(60,40),(100,180),(100,120)]]
     for bad in ('w24','n76','e-1','sw30','s030','n30.5','c50'):
         try:
             points(box + 'a:0,0 x.' + bad)
@@ -27,13 +30,13 @@ def side_pins():
             raise AssertionError(bad)
 
     for label in ('Go','Go|Next|Done'):
-        src = f'400x300\ncol 100,40 gap30\n box.x wrap150 pad8:{label}\n box.y 100x40:Y\n'
-        tree = ET.fromstring(compile_scene(src + 'a:0,0 x.w30\na:0,220 x.w70\na:x.s y.n'))
+        src = f'400x300\ncol 100,40 gap40\n box.x wrap150 pad8:{label}\n box.y 100x40:Y\n'
+        tree = ET.fromstring(compile_scene(src + 'a via=x:0,0 x.w30\na via=x:0,220 x.w70\na via=y:x.s y.n'))
         ys = [float(e.get('transform').split(')')[0].split()[1]) for e in tree
               if 'rotate(' in e.get('transform','')]
         assert len(ys) == 3
         for y, part in zip(ys, (.3,.7)):
-            assert abs(y - (40 + (ys[2]-70)*part)) < 1e-6
+            assert abs(y - (40 + (ys[2]+4.5-80)*part)) < 1e-6
 
 
 def test():

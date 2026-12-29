@@ -1,6 +1,7 @@
 """Piccolo XML to static SVG or PNG."""
 from contextlib import contextmanager
 import math
+import random
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -10,7 +11,7 @@ GROUP = ('row', 'col', 'g')
 MARK = ('l', 'a', 'path')
 SHAPE = ('box', 'o', 'd')
 TAGS = GROUP + MARK + SHAPE + ('t', 'b')
-KEYS = 'id at s bg r pen ink fs pad align gap via wrap fade p shade'.split()
+KEYS = 'id at s bg r pen ink fs pad align gap via line wrap fade p shade'.split()
 CURATED = ('graphite','wash','editorial','blueprint','modern')
 MEASURED = ('board2','boardwide') + CURATED + ('pencil',)
 STYLES = ('clean','pen','board') + MEASURED
@@ -115,6 +116,126 @@ def pin(side, w, h):
     return i % 3 * w / 2, i // 3 * h / 2
 
 
+def arrow_ink(pts, tokens, borders, sw, line, open_v):
+    # Use the first and last nonzero legs. Logical pins are already recorded.
+    first = next((i for i,p in enumerate(pts) if p!=pts[0]), None)
+    check(first is not None, 'arrow has no length')
+    last = next(i for i in reversed(range(len(pts))) if pts[i]!=pts[-1])
+    x,y = pts[last]
+    u,v = pts[-1]
+    angle = math.degrees(math.atan2(v-y,u-x))
+    scale = max(sw,2)
+
+    def border(token):
+        key,_,side = token.partition('.')
+        if key in borders and side and side!='c':
+            return side,borders[key]
+
+    start,end = border(tokens[0]),border(tokens[-1])
+    # A shared straight leg must have room for both trims and the shaft.
+    limit = .25 if start and end and first>last else .45
+
+    def inset(token, edge, point, toward):
+        side,width = edge
+        a,b = point
+        dx,dy = toward[0]-a,toward[1]-b
+        length = math.hypot(dx,dy)
+        approach = 1
+        if side not in ('nw','ne','sw','se'):
+            approach = abs(dx if side[0] in 'we' else dy)/length
+        # Project onto the border normal. Allow extra ink on heavy sketch lines.
+        ink = (width+scale)/2 + .15*(width-2)
+        trim = min(limit*length, (2.5+ink)/max(.3,approach))
+        if approach<.25 or trim*approach<ink+.75 or (first>last and length<8*scale):
+            print(f'warning: line {line}: limited arrow clearance at {token}, '
+                  'allow a longer, more direct approach', file=sys.stderr)
+        return a+dx*(trim/length),b+dy*(trim/length)
+
+    # Compute both positions from the original route before changing either.
+    tail = inset(tokens[0],start,pts[0],pts[first]) if start else pts[0]
+    if end:
+        u,v = inset(tokens[-1],end,pts[-1],pts[last])
+        # Open V heads already shrink with total shaft length.
+        if first>last or (len(tokens)==2 and len(pts)==4 and pts[1]==pts[2]):
+            if not open_v:
+                scale = min(scale,math.dist(tail,(u,v))/5)
+        else:
+            scale = min(scale,max(1.1,math.dist(pts[last],(u,v))/5))
+        pts[last+1:] = [(u,v)]
+    if start:
+        pts[:first] = [tail]
+    return f'translate({u} {v})rotate({angle})scale({scale})',scale,bool(end)
+
+
+def connector(svg,points,style,mode,marker):
+    # Layout has already resolved and recorded all logical vertices.
+    pts = [complex(*p) for i,p in enumerate(points) if not i or p!=points[i-1]]
+    sketch = mode=='sketch'
+    rand = random.Random(73+len(svg)).uniform
+    weight = style['stroke-width']*(.67 if sketch else .74)
+    if marker:
+        transform,scale,bound = marker
+        first,last = pts[1]-pts[0],pts[-1]-pts[-2]
+        run = sum(abs(v-u) for u,v in zip(pts,pts[1:]))
+        size = min(41,5.9*scale,.49*run,max(3*scale,.78*abs(last)))
+        if sketch:
+            # Leave room for the longer arm and the bend before a short leg.
+            size = min(size,max(2*scale,.62*abs(last)))
+        weight = min(weight,.17*size)
+        # Inscribe the round caps within the painted route.
+        pts[0] += first*min(.22,.5*weight/abs(first))
+        pts[-1] -= last*min(.58,1.6*weight/abs(last))
+
+    def xy(z):
+        return f'{z.real:.5f} {z.imag:.5f}'
+
+    def segment(u,v,bow):
+        return (f'Q{xy((u+v)/2+bow)} ' if sketch else 'L') + xy(v)
+
+    d = 'M'+xy(pts[0])
+    for u,v in zip(pts,pts[1:]):
+        if not sketch:
+            d += 'L'+xy(v)
+            continue
+        delta = v-u
+        span = abs(delta)
+        side = 1j*delta/span * (-1 if rand(0,1)<.5 else 1)
+        amp = min(9,span*.09)*rand(.72,1.08)
+        ctrl = u+delta*rand(.32,.64)+side*amp
+        d += 'Q'+xy(ctrl)+' '+xy(v)
+    ink = style['stroke']
+    shaft = ET.SubElement(svg,'_line',d=d,fill='none',stroke=ink)
+    shaft.set('stroke-width',str(weight))
+    if not marker:
+        shaft.set('stroke-linecap','butt')
+    if 'stroke-dasharray' in style:
+        dash = style['stroke-dasharray']
+        shaft.set('stroke-dasharray',f'{dash} {dash*.75:g}')
+    if not marker:
+        return
+
+    # Two equal-weight arms meet on one shared seam. Allow a fraction of a
+    # pixel of ink only at a bound tip. Numeric and vertex tips stay exact.
+    w = weight/scale
+    length = size/scale
+    nib = min(.10*w,.15/scale) if bound else 0
+    join = nib-2*w
+    d = ''
+    short = (-1 if rand(0,1)<.5 else 1) if sketch else 0
+    for sign in (-1,1):
+        axis = complex(-math.sqrt(.75),sign*.5)
+        normal = 1j*sign*axis
+        reach = (rand(.82,.98) if sign==short else rand(1.10,1.26)) if sketch else 1
+        end = length*reach*axis + nib
+        inner = end+w*normal
+        bow = normal*length*rand(-.19,-.08) if sketch else 0
+        d += (f'M{nib} 0'+segment(nib,end,bow)
+              +f'A{w/2} {w/2} 0 0 {int(sign>0)} {xy(inner)}'
+              +segment(inner,join,bow)+'Z')
+    ET.SubElement(svg,'_line',d=d,fill=ink,stroke='none',transform=transform)
+
+
+
 def width(line):
     # Approximate sans advances in em. No platform font lookup in layout.
     return sum(.29 if c in " ilI.,:!|'jt" else .9 if c in 'MW@mw' else
@@ -122,6 +243,9 @@ def width(line):
 
 
 def path_options(tag,attrs):
+    if 'line' in attrs:
+        check(tag in ('a','l') and attrs['line'] in ('sketch','mono'),
+              'use line=sketch or line=mono on a or l')
     if 'shade' in attrs:
         a = attrs['shade']
         check(tag=='path' and attrs.get('bg','none')!='none' and
@@ -265,7 +389,7 @@ class Node:
             needed = max(needed, 2*(self.pad + max(-offset-top, offset+bottom)))
         return needed, estimated
 
-    def paint(self, svg, ids, x, y, legacy=None):
+    def paint(self, svg, ids, borders, x, y, legacy=None, open_v=False):
         t, a = self.tag, self.a
         w,h = self.wh
         name = a.get('id')
@@ -286,6 +410,9 @@ class Node:
         if 'p' in a:
             check(sw>0,'p needs positive stroke width')
         style = {'fill':color(a.get('bg','none')), 'stroke':stroke, 'stroke-width':sw}
+        if name and t not in MARK and (stroke!='none' or style['fill']!='none'):
+            # Sketch presets can outline even a fill-only shape.
+            borders[name] = max(2,sw) if stroke!='none' else 2
         if len(pen)==3:
             style['stroke-dasharray'] = num(pen[2], .1)
 
@@ -322,7 +449,8 @@ class Node:
                  **{'_'+k:a[k] for k in ('fade','p','shade') if k in a})
             return
         if t in MARK:
-            pts = [point(s) for s in self.text.split()]
+            tokens = self.text.split()
+            pts = [point(s) for s in tokens]
             check(len(pts)>=2, f'<{t}> needs at least two points')
             if 'via' in a:
                 check(len(pts)==2 and a['via'] in ('x','y'), 'via needs x or y and two points')
@@ -334,15 +462,14 @@ class Node:
                 ids[name] = min(xs),min(ys),max(xs)-min(xs),max(ys)-min(ys)
                 for i,(u,v) in enumerate(pts):
                     ids[f'{name}.p{i}'] = (u,v,0,0)
+            mode = a.get('line','sketch' if t=='a' and open_v else None)
+            marker = arrow_ink(pts,tokens,borders,sw,self.line,bool(mode)) if t=='a' else None
+            if mode:
+                connector(svg,pts,style,mode,marker)
+                return
             draw('polyline', points=' '.join(f'{u},{v}' for u,v in pts))
             if t == 'a':
-                u,v = pts[-1]
-                ends = [p for p in pts if p != (u,v)]
-                check(ends, 'arrow has no length')
-                m,n = ends[-1]
-                angle = math.degrees(math.atan2(v-n,u-m))
-                draw('path', d='M0 0L-4 -2V2Z', fill=stroke, stroke='none',
-                     transform=f'translate({u} {v})rotate({angle})scale({max(sw,2)})')
+                draw('path', d='M0 0L-4 -2V2Z', fill=stroke, stroke='none', transform=marker[0])
             return
         if t == 'o':
             draw('ellipse', cx=x+w/2, cy=y+h/2, rx=w/2, ry=h/2)
@@ -414,7 +541,7 @@ class Node:
                     check(len(parts)<=1,'use at="target [dx,dy] [pin]"')
                     m,n = pin(parts[0] if parts else 'nw',*c.wh)
                     u,v = u+dx-m,v+dy-n
-                c.paint(svg, ids, u,v, legacy)
+                c.paint(svg, ids, borders, u,v, legacy, open_v)
 
 
 def render(data, style='clean', *, lines=None):
@@ -474,7 +601,7 @@ def render(data, style='clean', *, lines=None):
                      viewBox=f'0 0 {w} {h}', **{'xml:space':'preserve','font-family':'Liberation Sans, Arial, DejaVu Sans, sans-serif',
                                                'stroke-linejoin':'round','stroke-linecap':'round'})
     with located(locations[root]):
-        tree.paint(svg,{},0,0,legacy)
+        tree.paint(svg,{},{},0,0,legacy,style in ('board','board2','boardwide','wash'))
     if style != 'clean':
         paint(svg, style, width, metrics)
         if style=='pencil':
@@ -483,6 +610,9 @@ def render(data, style='clean', *, lines=None):
         if style in ('wash','graphite'):
             from wash import finish
             finish(svg, style)
+    # Keep resolved connectors out of the theme's shape and brush passes.
+    for el in svg.iter('_line'):
+        el.tag = 'path'
     return ET.tostring(svg,encoding='unicode')
 
 

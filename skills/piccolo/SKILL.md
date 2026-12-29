@@ -18,7 +18,7 @@ Use t text, b bold (optional size suffix), box, d diamond or o ellipse. Optional
 
 Themes blue green orange red purple gray dark. Override +hex fill, #hex text, ~hex,width,dash stroke (width and dash optional), ~none off. r12 radius, f24 size. Reuse =name definitions. Group with g. For row/col flow omit child positions. gap12 pad8.
 
-a arrow, l line. Use comma pairs or earlier id.pin as in a:x.e 280,60 y.n. Favor side centers. Split box arrivals at y.w30 and y.w70 (% down w/e, across n/s). Route around labels. Prefer 20px+ and ample padding.
+a arrow, l line. Optional line=sketch or line=mono overrides the preset on either. Use comma pairs or earlier id.pin as in a:x.e 280,60 y.n. Use named sides for gaps at both ends. Favor side centers. Split box arrivals at y.w30 and y.w70 (% down w/e, across n/s). Route around labels. Prefer 20px+ and ample padding.
 
 Keep source. Run `python3 scripts/draw.py input.pic new.png` or new.svg (Python 3.10+, PNG adds resvg-py==0.6.0). Fresh output only. Default board2. Or append graphite, editorial, blueprint, modern, wash or pencil. Inspect spacing and wrapping.
 

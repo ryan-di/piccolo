@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "piccolo",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Draw editable diagrams, illustrations and wireframes in compact Piccolo lines or XML. Render locally to SVG or PNG.",
   "extensions": {
     "com.openai": {

@@ -121,12 +121,13 @@ def finish(svg, style='wash'):
                 and float(el.get('width',0))>=float(svg.get('width'))-1
                 and float(el.get('height',0))>=float(svg.get('height'))-1):
             continue
-        if el.tag not in ('path','rect','ellipse','polygon','g','text','polyline'):continue
+        if el.tag not in ('path','rect','ellipse','polygon','g','text','polyline','_line'):continue
         a=el.attrib
         role=a.pop('_wash','')
         fade=a.pop('_fade','')
         fill,stroke=a.get('fill','none'),a.get('stroke','none')
-        if el.tag in ('g','text'):
+        # Use the same ink on marker and shaft, including axis-aligned lines.
+        if el.tag in ('g','text','_line'):
             for k in ('stroke','fill'):
                 if a.get(k,'none')!='none':
                     raw = a[k].lower()

@@ -69,7 +69,7 @@ step.b 400,170c green:Review
 a:a.e b.w
 ```
 
-Follow the [short skill guide](skills/piccolo/SKILL.md) and [full reference](skills/piccolo/REFERENCE.md). The .pic notation supports reusable styles, anchored positions, flow groups and manual routes. Use side centers for single arrivals and side-relative pins such as `node.w30` and `node.w70` for multiple arrivals on a box. The default board2 rendering has improved lettering and tracking.
+Follow the [short skill guide](skills/piccolo/SKILL.md) and [full reference](skills/piccolo/REFERENCE.md). The .pic notation supports reusable styles, anchored positions, flow groups and manual routes. Use side centers for single arrivals and side-relative pins such as `node.w30` and `node.w70` for multiple arrivals on a box. Arrows leave a small gap at both named borders. Add `line=sketch` or `line=mono` to an arrow or line to override its preset treatment. Use explicit coordinates for exact contact at either end. The default board2 rendering has improved lettering and tracking.
 
 ### Wrap a label and reflow the diagram
 
@@ -102,7 +102,7 @@ The sketch styles draw common Latin letters as reusable outlines and retain invi
 
 ## Check the installation
 
-From the repository’s skills/piccolo directory run `python3 scripts/test.py`, `python3 scripts/test_lines.py`, `python3 scripts/test_height.py`, `python3 scripts/test_wrap.py`, `python3 scripts/test_pencil.py` and `python3 scripts/test_presets.py`. With the PNG dependency available, run `python scripts/test.py --png` and `python3 scripts/test_wash.py` to also check PNG rendering. Invalid path data fails before export; multiline overflow produces diagnostics. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+From the repository’s skills/piccolo directory run `python3 scripts/test.py`, `python3 scripts/test_lines.py`, `python3 scripts/test_height.py`, `python3 scripts/test_wrap.py`, `python3 scripts/test_clearance.py`, `python3 scripts/test_pencil.py` and `python3 scripts/test_presets.py`. With the PNG dependency available, run `python scripts/test.py --png` and `python3 scripts/test_wash.py` to also check PNG rendering. Invalid path data fails before export; multiline overflow produces diagnostics. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Third-party notices
 

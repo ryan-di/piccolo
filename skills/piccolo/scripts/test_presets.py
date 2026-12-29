@@ -37,14 +37,14 @@ class Presets(unittest.TestCase):
                     width = int(plain.get('width'))
                     for w,lines in [(width,1),(width-1,2)]:
                         src = (f'620x420\ncol 80,40 gap40\n {tag}.x wrap{w}:Map key\n'
-                               ' box.y 150x50 dark:Next\na:10,80 x.w30\na:x.s y.n')
+                               ' box.y 150x50 dark:Next\na:10,80 x.w30\na via=y:x.s y.n')
                         tree,log = scene(src,style)
                         self.assertFalse(log)
                         self.assertEqual(len(tree.findall('{*}text')),lines+1)
                         tips = [float(e.get('transform').split(')')[0].split()[1])
                                 for e in tree if 'rotate(' in e.get('transform','')]
                         self.assertEqual(len(tips),2)
-                        self.assertAlmostEqual(tips[0],40+.3*(tips[1]-80))
+                        self.assertAlmostEqual(tips[0],40+.3*(tips[1]+4.5-80))
 
     def test_color_and_geometry(self):
         source = '320x140\nbox 18,20 260x60 blue +053782 #fff ~132536,3 r13:Status'

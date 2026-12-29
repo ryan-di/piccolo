@@ -79,7 +79,25 @@ a via=x:web.e check.w30
 a via=x:app.e check.w70
 ```
 
-On `a` and `l`, append an integer from 25 to 75 to a side. Percentages run top to bottom on west/east and left to right on north/south. They follow the final bounding rectangle after layout. Use plain side centers for diamonds and ellipses. For three arrivals on a tall box, try `w25`, `w`, `w75`. Check tip spacing at export size. If crowded, enlarge the side or use another side. Repeating a pin puts tips at the same point. If midpoint bends overlap, use direct lines or distinct bends. Explicit corners, coordinates and bends stay as written. Later nodes paint on top.
+On `a` and `l`, append an integer from 25 to 75 to a side. Percentages run top to bottom on west/east and left to right on north/south. They follow the final bounding rectangle after layout. Use plain side centers for diamonds and ellipses. For three arrivals on a tall box, try `w25`, `w`, `w75`. Check tip spacing at export size. If crowded, enlarge the side or use another side. Repeated pins share a logical target. If midpoint bends overlap, use direct lines or distinct bends. Later nodes paint on top.
+
+Use named sides such as `a:send.e review.w30` for a small gap at each painted border or fill. With 2px strokes and a perpendicular approach, each end retreats 4.5px from its pin, usually leaving 2–3 clear pixels. Thick strokes and oblique approaches need more room. Corner pins use the approach direction. Bends and logical vertices such as `edge.p0` stay fixed.
+
+Each end uses at most 45% of its first nonzero leg, or 25% each when both ends share one leg. Leave a longer, straighter approach if warned. Very short arrows can still be hard to read. Piccolo does not reroute a line that crosses a shape. Use coordinates for exact contact. Centers, unpainted layout bounds, line vertices, plain lines and free paths keep their exact positions.
+
+`a` has one head at the end, chosen by the preset. Board, board2, boardwide and wash use a light sketch stroke and open V, pen and graphite use curved open arms, and blueprint uses an angular open head. Clean, pencil and editorial use filled triangles. Modern uses a notched dart. Use `l` for no head. Other markers need separate shapes or paths.
+
+Choose a connector treatment on `a` or `l`. Omit it for the preset default. `line=sketch` adds one bowed arc per leg and unequal arms. Allow up to 5px for the curve between pins. `line=mono` draws straight runs and a symmetric V. Both keep a light, steady weight and use open arrowheads on `a` only. They override the preset's marker shape, leaving other objects alone. `l` has no head or automatic gap. Use a definition to repeat a choice.
+
+```
+400x220
+box.x 24,40 110x128 blue:Input
+box.y 256,40 120x128 green:Output
+=link a line=mono
+link:x.e30 y.w30
+link line=sketch:x.e70 y.w70
+l line=mono ~789,2,6:24,193 376,193
+```
 
 Use path for SVG path data starting with M or m. Each number must be finite and within ±100000. Use one comma or whitespace between coordinates, or compact SVG forms such as `M1e1 20l30-5`. Arc flags are single digits 0 or 1. An extra comma like `path:M10,,15L80 15` is invalid. A path may be translated but cannot have its own ID. Replace `path.wave` with a sized named group and indent the path inside it. Anchors follow the group rectangle.
 

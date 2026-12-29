@@ -66,7 +66,7 @@ def scene(src, *, lines=None, style='board2'):
                 elif '=' in v:
                     k,_,val=v.partition('=')
                     check(k in KEYS,'unknown key '+k)
-                    check(k not in ('id','wrap','shade','p') or k not in attrs,'duplicate '+k+' option')
+                    check(k not in ('id','wrap','shade','p','line') or k not in attrs,'duplicate '+k+' option')
                     attrs[k]=val.replace('/',' ')
                 else:raise ValueError('unknown option '+v+' (missing colon?)')
             node=ET.Element('def' if definition else tag,attrs)
