@@ -14,19 +14,17 @@ Use Python 3.10+ and a fresh destination file. PNG additionally requires resvg-p
 
 ## Curated presets
 
-Append a single lowercase name to the CLI command, for example `python3 scripts/draw.py examples/wrap.pic note.png editorial`. Skip the name for board2. Use the same source to try different finishes. Fonts change line breaks and group sizes. Check labels, spacing and routes after switching.
+Append a single lowercase name to the CLI command, for example `python3 scripts/draw.py examples/wrap.pic note.png modern`. Skip the name for board2. Use the same source to try different finishes. Fonts change line breaks and group sizes. Check labels, spacing and routes after switching.
 
 | Name | Appearance and usage |
 | --- | --- |
 | `graphite` | White paper, paired pencil strokes, light hatching and handwritten lettering. Colors become gray. Use text or symbols as well as color. |
-| `wash` | Muted watercolor with pooled pigments and pencil outlines. Also accepts `watercolor`. Try a closed filled path behind the linework, such as `path +9cc3be ~none fade=s:M30 40Q95 5 170 48L150 133H40Z`. |
-| `editorial` | Ivory paper, fine rules, charcoal and sage. Use `b` at 28px or larger for serif display headings and smaller bold text for emphasis. Keep margins generous. |
 | `blueprint` | Blue-white paper, precise square geometry, open arrows and monospaced annotations. Allow extra width for labels. |
 | `modern` | White canvas, sans lettering, rounded themed boxes and muted fills. Useful for products and wireframes. |
 
-A short size header picks the preset paper. An explicit group root keeps its supplied background or stays transparent. Named themes adapt to the preset. For editorial, blueprint and modern, explicit RGB colors take priority when written after the theme. Graphite and wash reinterpret colors. Some sketch styles add outlines even to filled shapes with `~none`. A filled path with `~none` avoids that outline.
+A short size header picks the preset paper. An explicit group root keeps its supplied background or stays transparent. Named themes adapt to the preset. For blueprint and modern, explicit RGB colors take priority when written after the theme. Graphite reinterprets colors. Some sketch styles add outlines even to filled shapes with `~none`. A filled path with `~none` avoids that outline.
 
-Wash and pencil accept `fade=n`, `fade=s`, `fade=e` or `fade=w` on a filled path. The pigment fades toward the specified edge of the path bounds. The outline stays visible. Remove this option when using the other styles. The graphite and wash filters use no remote assets. Viewers can differ in filter support. Use the PNG export for a fixed rasterization.
+Pencil accepts `fade=n`, `fade=s`, `fade=e` or `fade=w` on a filled path. The pigment fades toward the specified edge of the path bounds. The outline stays visible. Remove this option when using the other styles. The graphite filter uses no remote assets. Viewers can differ in filter support. Use the PNG export for a fixed rasterization.
 
 ## Colored pencil
 
@@ -85,7 +83,7 @@ Use named sides such as `a:send.e review.w30` for a small gap at each painted bo
 
 Each end uses at most 45% of its first nonzero leg, or 25% each when both ends share one leg. Leave a longer, straighter approach if warned. Very short arrows can still be hard to read. Piccolo does not reroute a line that crosses a shape. Use coordinates for exact contact. Centers, unpainted layout bounds, line vertices, plain lines and free paths keep their exact positions.
 
-`a` has one head at the end, chosen by the preset. Board, board2, boardwide and wash use a light sketch stroke and open V, pen and graphite use curved open arms, and blueprint uses an angular open head. Clean, pencil and editorial use filled triangles. Modern uses a notched dart. Use `l` for no head. Other markers need separate shapes or paths.
+`a` has one head at the end, chosen by the preset. Board, board2 and boardwide use a light sketch stroke and open V, pen and graphite use curved open arms, and blueprint uses an angular open head. Clean and pencil use filled triangles. Modern uses a notched dart. Use `l` for no head. Other markers need separate shapes or paths.
 
 Choose a connector treatment on `a` or `l`. Omit it for the preset default. `line=sketch` adds one bowed arc per leg and unequal arms. Allow up to 5px for the curve between pins. `line=mono` draws straight runs and a symmetric V. Both keep a light, steady weight and use open arrowheads on `a` only. They override the preset's marker shape, leaving other objects alone. `l` has no head or automatic gap. Use a definition to repeat a choice.
 
@@ -134,6 +132,6 @@ t20 24,324:Order history
 
 board2 uses the existing Piccolo Pen subset of Patrick Hand with Board strokes. boardwide widens the existing Piccolo Board subset of Architects Daughter. Both apply tracking, increased weight at small sizes, measured advances and 1.54em leading for multiline labels. board, pen and clean retain their old behavior. Choice of font is optional through the preset. The subset copyright notices and SIL OFL 1.1 terms are in assets/OFL.txt and are embedded for the bundled faces in the SVG. No external fonts are required for covered characters.
 
-Editorial and modern use Piccolo Sans outlines derived from DM Sans Regular and Bold. Editorial headings use Piccolo Serif derived from Cormorant Garamond Regular. Blueprint uses Piccolo Mono derived from DM Mono Regular. These are compact, modified Latin subsets. Letter placement uses glyph advances and tracking without pair kerning or complex shaping. Graphite uses the boardwide lettering and wash uses board2.
+Modern uses Piccolo Sans outlines derived from DM Sans Regular and Bold. Blueprint uses Piccolo Mono derived from DM Mono Regular. These are compact, modified Latin subsets. Letter placement uses glyph advances and tracking without pair kerning or complex shaping. Graphite uses the boardwide lettering.
 
 Inspect text in the final file at viewing size. Fully covered labels use fixed outlines, with invisible source text for reference. Unsupported characters can switch an entire line to local system fonts. The new styles warn about this. Mixed scripts can render differently or lack glyphs on a different computer. Verify those lines locally before sharing. For multiline labels, height warnings include padding and the resolved line positions. The five curated presets, pencil, board2, boardwide, board and pen measure bundled glyph ink. Clean and fallback system fonts use an estimate. Increase the box height or reduce font size. These warnings do not change layout. They do not detect every collision. Leave generous side margins, route around labels and keep captions away from reference lines. Treat source files as local trusted inputs. For freeform art, use explicit paths and check the result manually.

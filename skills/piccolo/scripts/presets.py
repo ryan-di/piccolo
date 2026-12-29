@@ -11,9 +11,6 @@ PENCIL = palette('e6e6e6/404040','d4d4d4/343434','b9b9b9/252525','cdcdcd/292929'
                  'dedede/3a3a3a','f3f3f3/494949','292929/292929')
 
 PRINT = {
-    'editorial':Profile('f8f6ef','26322b',1.35,2,palette(
-        'dee9ea/305360','e2e9db/37553f','f2e4cb/775023','f1dfd8/873e32',
-        'eae3ed/654869','ebeae3/4e564e','283a30/283a30')),
     'blueprint':Profile('f3f8fc','163c5c',1.25,0,palette(
         'd8ebfa/125787','d9f1ee/125c59','fff0d0/795017','ffe3dc/943d30',
         'e5e7fa/43568b','e6edf3/405c72','103b61/103b61')),
@@ -30,8 +27,6 @@ def crisp(el, style):
         if style=='blueprint':
             a.update(d='M-5 -2L0 0L-5 2', stroke=a['fill'], fill='none')
             a['stroke-width']='.7'
-        elif style=='editorial':
-            a['d']='M0 0L-4.8 -1.7V1.7Z'
         else:
             a['d']='M0 0L-5 -2.6L-4.2 0L-5 2.6Z'
     elif style=='blueprint':

@@ -74,7 +74,7 @@ class Pencil(unittest.TestCase):
                   'path +abc shade=40 shade=60','path +aac shade=nan','path +abc shade=-181']:
             with self.assertRaisesRegex(ValueError,'line 2'):
                 render(x+':M0 0L20 30')
-        for style in ('clean','board2','wash','graphite','blueprint','editorial','modern'):
+        for style in ('clean','board2','graphite','blueprint','modern'):
             with self.assertRaisesRegex(ValueError,'pencil'):
                 render('path p=191:M10 10L20 20',style)
         for f in 'nsew':

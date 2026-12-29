@@ -132,8 +132,6 @@ class Typography:
 
     def select(self, size, bold):
         face = 'heavy' if bold else 'sans'
-        if self.style=='editorial' and bold and size>=28:
-            face = 'serif'
         if self.style=='blueprint':
             face = 'mono'
         if face not in self.faces:
@@ -149,7 +147,7 @@ def lettering(style):
     def run(s, size, bold):
         if any(c not in font for c in s):
             return None
-        if face in ('sans','heavy','serif','mono'):
+        if face in ('sans','heavy','mono'):
             # Units in the compact font files are 1/144 em.
             step = 1 if face=='sans' and size<20 else 0
             sy = size/144
@@ -179,7 +177,7 @@ def lettering(style):
         return (left-weight/2)*sx, (right+weight/2)*sx
     run.horizontal = horizontal
     run.vertical = vertical
-    run.baseline = {'pen':46, 'board':44, 'serif':42}.get(face,46)
+    run.baseline = {'pen':46, 'board':44}.get(face,46)
     run.font,run.face = font,face
     return run
 
@@ -189,7 +187,6 @@ def paint(svg, preset, width, metrics=None):
     graphite = preset=='graphite'
     pen = preset=='pen' or graphite
     flat = isinstance(metrics,Typography)
-    wash = preset=='wash'
     if flat:
         from presets import crisp
     elif metrics:
@@ -386,7 +383,6 @@ def paint(svg, preset, width, metrics=None):
         d = contour(tag)
         if fill!='none':
             body = add(svg,'path',d=d,fill=mix(fill,'#fff9ed',.13) if pen and not graphite else fill)
-            if wash:body.set('_wash','pigment')
             if not pen and area and not light:
                 drift = min(.65*sw,1.6)
                 body.set('transform',f'matrix(1 0 0 1 {rand(-drift,drift):.2f} {rand(-drift,drift):.2f})')
@@ -404,6 +400,37 @@ def paint(svg, preset, width, metrics=None):
                 thick = .4 if tag=='polyline' else .8
                 if tag=='polyline':
                     attrs['stroke-linecap']='butt'
-                band = add(svg,'path',d=''.join(bands),fill=stroke)
-                if wash:band.set('_wash','graphite')
+                add(svg,'path',d=''.join(bands),fill=stroke)
             add(svg,'path',attrs,d=d,**{'stroke-width':str(thick*sw)})
+
+
+def apply_graphite(svg):
+    from copy import deepcopy
+    f=add(svg.find('defs'),'filter',{'id':'graphite','x':'-12%','y':'-12%','width':'124%','height':'124%',
+                                    'color-interpolation-filters':'sRGB'})
+    add(f,'feTurbulence',type='fractalNoise',baseFrequency='0.84',
+        numOctaves='2',seed='18',result='grain')
+    add(f,'feColorMatrix',{'in':'grain','type':'matrix',
+        'values':'0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.85 0 0 0 -0.19','result':'grit'})
+    add(f,'feComposite',{'in':'SourceGraphic','in2':'grit','operator':'in'})
+
+    # Shade by perceived brightness. A solid underdrawing also covers paths
+    # whose zero-area object bounds disable SVG filters in some rasterizers.
+    for el in svg.iter():
+        for k in ('fill','stroke'):
+            color = el.get(k,'none')
+            if color.startswith('#'):
+                r,g,b = rgb(color)
+                value = round(.2126*r+.7152*g+.0722*b)
+                el.set(k,'#'+f'{value:02x}'*3)
+    items=list(svg)
+    del svg[:]
+    for el in items:
+        svg.append(el)
+        if el.tag=='path' and el.get('stroke','none')!='none' and 'rotate(' not in el.get('transform',''):
+            pencil=deepcopy(el)
+            pencil.set('fill','none')
+            pencil.set('filter','url(#graphite)')
+            pencil.set('stroke-width',str(1.23*float(el.get('stroke-width',1))))
+            el.set('stroke-opacity','.62')
+            svg.append(pencil)

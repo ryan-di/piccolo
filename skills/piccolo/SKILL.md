@@ -20,6 +20,6 @@ Themes blue green orange red purple gray dark. Override +hex fill, #hex text, ~h
 
 a arrow, l line. Optional line=sketch or line=mono overrides the preset on either. Use comma pairs or earlier id.pin as in a:x.e 280,60 y.n. Use named sides for gaps at both ends. Favor side centers. Split box arrivals at y.w30 and y.w70 (% down w/e, across n/s). Route around labels. Prefer 20px+ and ample padding.
 
-Keep source. Run `python3 scripts/draw.py input.pic new.png` or new.svg (Python 3.10+, PNG adds resvg-py==0.6.0). Fresh output only. Default board2. Or append graphite, editorial, blueprint, modern, wash or pencil. Inspect spacing and wrapping.
+Keep source. Run `python3 scripts/draw.py input.pic new.png` or new.svg (Python 3.10+, PNG adds resvg-py==0.6.0). Fresh output only. Default board2. Or append graphite, blueprint, modern or pencil. Inspect spacing and wrapping.
 
 As needed, see [paths and illustration](ART.md), [wireframes](UI.md), [layout and presets](REFERENCE.md) or [XML](XML.md).

@@ -38,11 +38,11 @@ def encode(raw):
 
 def main(src,dest):
     dest.mkdir(parents=True,exist_ok=True)
-    for face in ('pen','board','mono','sans','heavy','serif'):
+    for face in ('pen','board','mono','sans','heavy'):
         raw=gzip.decompress((src/(face+'.gz')).read_bytes())
         (dest/(face+'.z')).write_bytes(zlib.compress(encode(raw),9))
     with (dest/'OFL.txt').open('wb') as out:
-        for face in ('board','pen','mono','sans','serif'):
+        for face in ('board','pen','mono','sans'):
             out.write(b'=== '+face.encode()+b' ===\n')
             out.write((src/(face+'-OFL.txt')).read_bytes())
 

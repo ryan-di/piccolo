@@ -108,7 +108,7 @@ class Clearance(unittest.TestCase):
         code = self.scene+'box.y 314,60 50x120\na:x.e y.w'
         for style in STYLES:
             # Tapered heads already cap arm length at 45% of the shaft.
-            tapered = style in ('board','board2','boardwide','wash')
+            tapered = style in ('board','board2','boardwide')
             with contextlib.redirect_stderr(io.StringIO()) as log:
                 self.assertAlmostEqual(heads(svg(code,style))[0][3],2 if tapered else 1.4)
             self.assertIn('limited arrow clearance',log.getvalue())
@@ -134,7 +134,7 @@ class Clearance(unittest.TestCase):
         for sw in (1,2,3,5,8):
             for end in ('230,40','15,40','35,125','120,30 120,110','210,92 210,92'):
                 src=f'260x160 +fff\na ~125,{sw}:30,40 {end}'
-                for style in ('board','board2','boardwide','wash'):
+                for style in ('board','board2','boardwide'):
                     tree=svg(src,style)
                     self.assertEqual(heads(tree),heads(svg(src,'clean')))
                     shaft,tip=tree[-2:]
@@ -164,7 +164,7 @@ class Clearance(unittest.TestCase):
 
     def test_arrow_and_line(self):
         code='<g s="280 120"><l pen="123 2">10,30 260,30</l><a pen="123 2 6">10,90 260,90</a></g>'
-        for style in ('board','board2','boardwide','wash'):
+        for style in ('board','board2','boardwide'):
             tree=svg(code,style)
             self.assertIn('C',tree[-3].get('d'))
             self.assertEqual(tree[-2].get('stroke-dasharray'),'6.0 4.5')
@@ -191,7 +191,7 @@ class Clearance(unittest.TestCase):
 
     def test_default_and_definitions(self):
         code='240x90\na:15,45 220,45'
-        for preset in ('board','board2','boardwide','wash','watercolor'):
+        for preset in ('board','board2','boardwide'):
             self.assertEqual(compile_scene(code,preset),
                              compile_scene(code.replace('a:','a line=sketch:'),preset))
         doc=svg('240x90\n=edge a line=mono\nedge:15,15 220,15\nedge line=sketch:15,70 220,70')

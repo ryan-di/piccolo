@@ -17,8 +17,7 @@ def scene(source, preset):
 class Presets(unittest.TestCase):
     def test_faces(self):
         source = '520x240\nb38 10,10:Atlas\nb21 10,90:Atlas\nt21 10,160:Atlas'
-        for style, ids in [('editorial', ('serif65','heavy65','sans65')),
-                           ('modern', ('heavy65','heavy65','sans65')),
+        for style, ids in [('modern', ('heavy65','heavy65','sans65')),
                            ('blueprint', ('mono65',)*3)]:
             tree, log = scene(source,style)
             self.assertFalse(log)
@@ -48,7 +47,7 @@ class Presets(unittest.TestCase):
 
     def test_color_and_geometry(self):
         source = '320x140\nbox 18,20 260x60 blue +053782 #fff ~132536,3 r13:Status'
-        for style in ('blueprint','modern','editorial'):
+        for style in ('blueprint','modern'):
             tree,_ = scene(source,style)
             box = tree.findall('{*}rect')[1]
             self.assertEqual(box.get('fill'),'#053782')
@@ -57,20 +56,34 @@ class Presets(unittest.TestCase):
             self.assertEqual(float(box.get('stroke-width')),3)
         tree,_ = scene(source,'graphite')
         self.assertEqual(tree.find('{*}rect').get('fill'),'#ffffff')
-        tree,_ = scene(source,'wash')
-        self.assertTrue(any(e.get('fill')=='#053782' and 'filter' not in e.attrib for e in tree))
 
-    def test_alias_and_fallback(self):
+    def test_removed_styles(self):
+        for style in ('wash','watercolor','editorial'):
+            with self.assertRaisesRegex(ValueError,'choose '):
+                compile_scene('120x90\nt 0,0:Hello', style)
+
+    def test_graphite_continuity(self):
+        # Flat strokes still need an unfiltered base when the filter bounds collapse.
+        src='100x100\npath ~121212,2:M10 20 L90 20\npath ~121212,2:M10 30 L10 90'
+        tree,_=scene(src,'graphite')
+        for d in ('M10 20 L90 20','M10 30 L10 90'):
+            strokes=[e for e in tree.findall('{*}path') if e.get('d')==d]
+            self.assertTrue(any(e.get('stroke')!='none' and e.get('filter') is None for e in strokes))
+            self.assertTrue(any(e.get('filter')=='url(#graphite)' for e in strokes))
+
+    def test_fade_and_fallback(self):
         src='120x90\npath +66a0ba ~none fade=w:M15 15H90V70H15Z'
-        self.assertEqual(compile_scene(src,'watercolor'),compile_scene(src,'wash'))
+        for bad in ('box 10,10 60x60 blue fade=s','path ~111 fade=s:M10 10 L90 90',
+                    'path +abcdef fade=x:M10 10 L90 90 Z'):
+            with self.assertRaisesRegex(ValueError,'fade'):
+                compile_scene('100x100\n'+bad,'pencil')
         for style in CURATED:
             text='ABC 東京'
             tree,log=scene('420x140\nt wrap160:'+text,style)
             self.assertIn('system',log)
             self.assertEqual(tree.find('{*}text').text,text)
-            if style!='wash':
-                with self.assertRaisesRegex(ValueError,'line 2:.*fade'):
-                    compile_scene(src,style)
+            with self.assertRaisesRegex(ValueError,'line 2:.*fade'):
+                compile_scene(src,style)
 
 
 if __name__=='__main__':

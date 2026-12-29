@@ -39,14 +39,12 @@ The output filename sets the format. Choose a fresh output path for draw.py. The
 | `board` | Variable-width strokes, open arrowheads and solid fills. No automatic grid. |
 | `pencil` | Variable pressure, colored strokes and hand-shaded fills. See [colored pencil](skills/piccolo/REFERENCE.md#colored-pencil). |
 | `graphite` | Monochrome pencil strokes, hatch shading and hand lettering. |
-| `wash` | Pooled watercolor pigment with pencil lines and optional directional fading on filled paths. |
-| `editorial` | Ivory paper, serif display headings and sans labels. |
 | `blueprint` | Monospaced lettering, technical outlines and cool accents. |
 | `modern` | Clear sans typography, rounded themed boxes and muted fills. |
 
-Try `python3 scripts/draw.py examples/wrap.pic review.png editorial` from the skill directory. Use a fresh destination each time. Review wrapping after changing styles. See the [preset reference](skills/piccolo/REFERENCE.md#curated-presets).
+Try `python3 scripts/draw.py examples/wrap.pic review.png modern` from the skill directory. Use a fresh destination each time. Review wrapping after changing styles. See the [preset reference](skills/piccolo/REFERENCE.md#curated-presets).
 
-For freehand curves, start with the [illustration guide](skills/piccolo/ART.md). The [wireframe guide](skills/piccolo/UI.md) shows how to combine a stack of items with a fixed footer. Use PNG for a consistent view of pencil grain and watercolor effects across viewers.
+For freehand curves, start with the [illustration guide](skills/piccolo/ART.md). The [wireframe guide](skills/piccolo/UI.md) shows how to combine a stack of items with a fixed footer. Use PNG for a consistent view of pencil grain across viewers.
 
 ## Install as a skill
 
@@ -102,14 +100,13 @@ The sketch styles draw common Latin letters as reusable outlines and retain invi
 
 ## Check the installation
 
-From the repository’s skills/piccolo directory run `python3 scripts/test.py`, `python3 scripts/test_lines.py`, `python3 scripts/test_height.py`, `python3 scripts/test_wrap.py`, `python3 scripts/test_clearance.py`, `python3 scripts/test_pencil.py` and `python3 scripts/test_presets.py`. With the PNG dependency available, run `python scripts/test.py --png` and `python3 scripts/test_wash.py` to also check PNG rendering. Invalid path data fails before export; multiline overflow produces diagnostics. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+From the repository’s skills/piccolo directory run `python3 scripts/test.py`, `python3 scripts/test_lines.py`, `python3 scripts/test_height.py`, `python3 scripts/test_wrap.py`, `python3 scripts/test_clearance.py`, `python3 scripts/test_pencil.py` and `python3 scripts/test_presets.py`. With the PNG dependency available, run `python3 scripts/test.py --png` to also check PNG rendering. Invalid path data fails before export; multiline overflow produces diagnostics. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Third-party notices
 
 - Piccolo Pen contains modified outlines from [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand) under the [SIL Open Font License 1.1](skills/piccolo/assets/OFL.txt).
 - Piccolo Board contains modified outlines from [Architects Daughter](https://github.com/google/fonts/tree/main/ofl/architectsdaughter) under the [SIL Open Font License 1.1](skills/piccolo/assets/OFL.txt).
 - Piccolo Sans uses modified outlines from DM Sans Regular and Bold under the [SIL OFL 1.1](skills/piccolo/assets/OFL.txt).
-- Piccolo Serif uses modified outlines from Cormorant Garamond Regular under the [SIL OFL 1.1](skills/piccolo/assets/OFL.txt).
 - Piccolo Mono uses modified outlines from DM Mono Regular under the [SIL OFL 1.1](skills/piccolo/assets/OFL.txt).
 - The subsets use compressed vector paths with rounded coordinates and reduced character sets. The font notices accompany the assets and are also embedded in sketch SVGs.
 - The optional [resvg-py 0.6.0](https://pypi.org/project/resvg-py/0.6.0/) package declares the MIT license. Install it separately for PNG. Python is also provided separately under its [own license](https://docs.python.org/3/license.html).

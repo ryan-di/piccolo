@@ -2,7 +2,8 @@
 
 ## 0.4.1
 
-- Use bowed arcs, a steady stroke and an asymmetric open V for board, board2, boardwide and wash arrows. Other presets and ordinary lines retain their defaults.
+- Remove the wash (watercolor) and editorial presets. Use pencil for directional fades and modern for sans lettering.
+- Use bowed arcs, a steady stroke and an asymmetric open V for board, board2 and boardwide arrows. Other presets and ordinary lines retain their defaults.
 - Select `line=sketch` or `line=mono` on an arrow or line, including in named definitions. XML accepts the same options.
 - Leave a small gap at each named, painted end of an arrow. The shaft and tip follow the original route. Clearance adjusts for stroke width, angle and available space.
 - Keep logical pins, bends, logical vertices, explicit coordinates and non-arrow geometry unchanged. Limit the gap on short approaches and warn when there is too little room.

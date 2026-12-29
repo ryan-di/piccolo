@@ -19,7 +19,7 @@ Use Python 3.10+ alone for SVG. PNG requires `resvg-py==0.6.0`. If unavailable, 
 - `pen` adds warm fills, light hatching and paired strokes.
 - `board` uses solid fills, tapered strokes and open arrows. It preserves the canvas color without adding a grid. Omit the root fill for transparency or use `bg="fff"` for white.
 
-See [curated presets](REFERENCE.md#curated-presets) for `graphite`, `wash`, `editorial`, `blueprint` and `modern`. Select the style on the command line. XML keeps the authored root background. For editorial paper use `bg="f8f6ef"` and for blueprint use `bg="f3f8fc"`. Wash and pencil accept `fade="s"` (or n/e/w) on a filled path. In [colored pencil](REFERENCE.md#colored-pencil), paths also accept pressure digits like `p="191"` and fill controls such as `shade="75"` or `shade="flat"`.
+See [curated presets](REFERENCE.md#curated-presets) for `graphite`, `blueprint` and `modern`. Select the style on the command line. XML keeps the authored root background. For blueprint use `bg="f3f8fc"`. Pencil accepts `fade="s"` (or n/e/w) on a filled path. In [colored pencil](REFERENCE.md#colored-pencil), paths also accept pressure digits like `p="191"` and fill controls such as `shade="75"` or `shade="flat"`.
 
 The sketch styles can add outlines to solid shapes. They preserve line vertices and authored paths. Piccolo Pen and Piccolo Board are modified Latin subsets of Patrick Hand and Architects Daughter under the OFL. The sketch SVG uses vector letters with invisible source text. Edit the XML. Clean text and lines outside the subsets use system fonts. Inspect at viewing size. Check labels, bends and contrast. Leave padding for ink and descenders.
 

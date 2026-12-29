@@ -12,7 +12,7 @@ MARK = ('l', 'a', 'path')
 SHAPE = ('box', 'o', 'd')
 TAGS = GROUP + MARK + SHAPE + ('t', 'b')
 KEYS = 'id at s bg r pen ink fs pad align gap via line wrap fade p shade'.split()
-CURATED = ('graphite','wash','editorial','blueprint','modern')
+CURATED = ('graphite','blueprint','modern')
 MEASURED = ('board2','boardwide') + CURATED + ('pencil',)
 STYLES = ('clean','pen','board') + MEASURED
 PORTS = 'nw n ne w c e sw s se'.split()
@@ -547,8 +547,6 @@ class Node:
 def render(data, style='clean', *, lines=None):
     check(len(data.encode())<=262144 and '<!' not in data and '<?' not in data and '\0' not in data,
           'use plain XML up to 256 KiB, no DTD, comments, declarations or processing instructions')
-    if style == 'watercolor':
-        style = 'wash'
     check(style in STYLES, 'choose ' + ', '.join(STYLES))
     root = ET.fromstring(data)
     check(root.tag in GROUP, 'root must be row, col or g')
@@ -561,7 +559,7 @@ def render(data, style='clean', *, lines=None):
     for e in root.iter():
         if 'fade' in e.attrib:
             with located(locations[e]):
-                check(style in ('wash','pencil'), 'fade requires the wash preset or pencil')
+                check(style=='pencil', 'fade requires the pencil preset')
         if 'p' in e.attrib or 'shade' in e.attrib:
             with located(locations[e]):
                 check(style=='pencil','p and shade require the pencil preset')
@@ -592,7 +590,7 @@ def render(data, style='clean', *, lines=None):
             metrics = Typography(style)
             root.attrib.setdefault('ink', PRINT[style].ink)
         else:
-            metrics = lettering({'pencil':'board2', 'wash':'board2', 'graphite':'boardwide'}.get(style, style))
+            metrics = lettering({'pencil':'board2', 'graphite':'boardwide'}.get(style, style))
     with located(locations[root]):
         tree = Node(root,defs,metrics=metrics,locations=locations)
     w,h = map(math.ceil,tree.wh)
@@ -601,15 +599,15 @@ def render(data, style='clean', *, lines=None):
                      viewBox=f'0 0 {w} {h}', **{'xml:space':'preserve','font-family':'Liberation Sans, Arial, DejaVu Sans, sans-serif',
                                                'stroke-linejoin':'round','stroke-linecap':'round'})
     with located(locations[root]):
-        tree.paint(svg,{},{},0,0,legacy,style in ('board','board2','boardwide','wash'))
+        tree.paint(svg,{},{},0,0,legacy,style in ('board','board2','boardwide'))
     if style != 'clean':
         paint(svg, style, width, metrics)
         if style=='pencil':
             from pencil import finish
             finish(svg, validate_path)
-        if style in ('wash','graphite'):
-            from wash import finish
-            finish(svg, style)
+        if style=='graphite':
+            from sketch import apply_graphite
+            apply_graphite(svg)
     # Keep resolved connectors out of the theme's shape and brush passes.
     for el in svg.iter('_line'):
         el.tag = 'path'
