@@ -81,7 +81,7 @@ box.send wrap280 green pad14:Send confirmation
 a:check.s send.n
 ```
 
-Run `python3 scripts/draw.py examples/wrap.pic review.svg` from the skill directory. Wrapping is optional on `t`, `b` and `box` in board2, boardwide, pencil and the five curated presets. Use `|` for a forced break. Keep a fixed toolbar outside the flow and set a height on the column above it to get overflow warnings.
+Run `python3 scripts/draw.py examples/wrap.pic review.svg` from the skill directory. Wrapping is optional on `t`, `b` and `box` in board2, boardwide, pencil and the three curated presets. Use `|` for a forced break. Keep a fixed toolbar outside the flow and set a height on the column above it to get overflow warnings.
 
 ## Author XML
 
@@ -119,4 +119,4 @@ Run `python3 tools/package_skill.py path/to/fresh.zip` from the repository root.
 
 The renderer loads local `.z` assets and decodes glyphs on first use. They contain zlib-compressed command streams and integer coordinate differences. The [combined notice](skills/piccolo/assets/OFL.txt) includes the full copyright and license text for each family.
 
-The package builder uses the checked-in subsets. The optional conversion tool `python3 tools/fonts.py old/assets new/assets` requires an existing set of all six absolute-coordinate `.gz` subsets and their five OFL notices. Use a separate output directory for conversion.
+The package builder uses the checked-in subsets. The optional conversion tool `python3 tools/fonts.py old/assets new/assets` requires an existing set of all five absolute-coordinate `.gz` subsets and their four OFL notices. Use a separate output directory for conversion.
