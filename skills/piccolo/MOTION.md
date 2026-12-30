@@ -15,7 +15,7 @@ For animated SVG, append a timeline after a .pic drawing. Run the usual command 
 - `!play seconds [count [#rrggbb]]` sets one timeline, 1–60 seconds per pass. Use 1–8 plays. Defaults are one play and blue (#2864c2).
 - `!show start duration id ...` fades in named objects, including labels and group contents. Objects stay visible. Reveal each object at most once.
 - `!focus start duration id ...` temporarily outlines a painted box, ellipse or diamond.
-- `!flow start duration id ...` highlights an arrow or line and sends a dot along its painted shaft. Use named connectors, even when their endpoints are coordinates.
+- `!flow start duration id ...` highlights an arrow or line and sends a dot along its painted shaft. Use named connectors, even when their endpoints are coordinates. Leave at least 1px of travel after pin clearance. The dot shrinks on routes shorter than 14px.
 
 All times are in seconds from the start of each pass, with up to three decimal places. Cues last at least 0.2s and must finish within the pass. Place cues at the left margin. List IDs together for parallel action. Finish revealing the target and its parents before highlighting it. Avoid overlapping cues for the same effect on one target. Limit 128 targets across cues. Leave time to read the final state.
 

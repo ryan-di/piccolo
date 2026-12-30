@@ -86,6 +86,25 @@ class Motion(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'shaft|empty'):
                 parse('220x100\n'+line+'\n!play 1\n!flow 0 1 x')
 
+    def test_degenerate_motion(self):
+        for shape in ('a.x:40,60 40.000001,60','l.x line=mono:20,60 20.000001,60',
+                      'box.x 40,40 0x40 blue','o.x 70,60c 0x0 blue'):
+            effect = 'flow' if shape.startswith(('a.', 'l.')) else 'focus'
+            source = f'200x120\n{shape}\n!play 2\n!{effect} 0 1 x'
+            for style in ('board','modern'):
+                with self.subTest(shape=shape,style=style),self.assertRaisesRegex(ValueError,'line 4:'):
+                    parse(source,style)
+
+    def test_short_flow(self):
+        for length in (1, 3, 10, 14, 40):
+            source = f'100x60\nl.x:10,30 {10+length},30\n!play 2\n!flow 0 1 x'
+            node = parse(source).find('.//{*}circle')
+            diameter = 2*float(node.get('r')) + float(node.get('stroke-width'))
+            self.assertAlmostEqual(diameter,min(length,14),places=4)
+        # A U-turn has length even when the two endpoints coincide.
+        route = '100x60\nl.x:10,30 90,30 10,30\n!play 2\n!flow 0 1 x'
+        self.assertEqual(parse(route).find('.//{*}circle').get('r'),'6')
+
     def test_bounds_and_literal_text(self):
         src='320x160\nt.x 20,10:!show 1 2 & 3\n'
         self.assertNotIn('<style',compile_scene(src))

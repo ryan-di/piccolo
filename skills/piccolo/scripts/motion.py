@@ -45,16 +45,14 @@ class Timeline:
         self.end,self.count,self.color,self.cues = end,count,color,cues
         self.spans = {}
         self.targets = {cue[-1] for cue in cues}
-        self.flat = set()
+        self.lengths = {}
 
     def record(self,node,svg,start):
         name = node.a.get('id')
         if name in self.targets:
             self.spans[name] = (start,len(svg),node.tag)
-            if node.tag=='l' and len(svg)>start:
-                el = svg[start]
-                if len(set(el.get('points','').split()))<2 and not re.search('[QL]',el.get('d','')):
-                    self.flat.add(name)
+            if node.tag in ('box','d','o'):
+                self.lengths[name] = min(node.wh)
 
     def track(self,items,svg):
         # Each logical item can expand into many paths, glyph groups and text.
@@ -93,7 +91,7 @@ class Timeline:
                 rule(key,frame(a,'opacity:0')+frame(a+ramp,'opacity:1')+frame(b-ramp,'opacity:1')+frame(b,'opacity:0'))
                 if op=='!focus':
                     shape = next((e for e in svg[i:j] if e.tag in ('rect','ellipse','polygon','path')),None)
-                    check(shape is not None,'focus needs a painted shape')
+                    check(shape is not None and self.lengths[name]>0,'focus needs a painted shape with positive area')
                     attrs = {k:v for k,v in shape.items() if k in 'x y width height rx ry cx cy points d transform'.split()}
                     ET.SubElement(group,shape.tag,attrs,fill='none',stroke=self.color,
                                   **{'stroke-width':'6','stroke-opacity':'.52'})
@@ -103,14 +101,17 @@ class Timeline:
                     shaft = next((e for e in reversed(svg[i:j]) if e.tag in ('polyline','path')
                                   and 'transform' not in e.attrib and e.get('stroke','none')!='none'
                                   and float(e.get('stroke-width','1'))>0),None)
-                    check(shaft is not None and name not in self.flat,'flow needs a visible shaft of nonzero length')
+                    length = self.lengths[name]
+                    check(shaft is not None and length>=1,'flow needs a visible shaft at least 1px long')
+                    scale = min(1,length/14)
                     path = shaft.get('d') or 'M'+shaft.get('points')
                     budget -= len(path)
                     check(budget>=0,'too much motion path data')
                     ET.SubElement(group,'path',d=path,fill='none',stroke=self.color,
-                                  **{'stroke-width':'3','stroke-opacity':'.75'})
+                                  **{'stroke-width':f'{3*scale:g}','stroke-opacity':'.75'})
                     dot = key+'d'
-                    ET.SubElement(group,'circle',{'class':dot,'r':'6','fill':self.color,'stroke':'white','stroke-width':'2'})
+                    ET.SubElement(group,'circle',{'class':dot,'r':f'{6*scale:g}','fill':self.color,
+                                                  'stroke':'white','stroke-width':f'{2*scale:g}'})
                     rule(dot,frame(a,'offset-distance:0%')+frame(b,'offset-distance:100%'),
                          f'offset-path:path("{path}");offset-rotate:0deg;')
         for _,i,j,a,line in extras:
