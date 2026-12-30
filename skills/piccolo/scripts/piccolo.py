@@ -467,6 +467,7 @@ class Node:
             marker = arrow_ink(pts,tokens,borders,sw,self.line,bool(mode)) if t=='a' else None
             if motion and name in motion.targets:
                 # Use the route after pin trims. Folded lines can end where they start.
+                motion.ends[name] = pts[-1]
                 motion.lengths[name] = sum(math.dist(a,b) for a,b in zip(pts,pts[1:]))
             if mode:
                 connector(svg,pts,style,mode,marker)
@@ -548,7 +549,7 @@ class Node:
                 start = len(svg)
                 c.paint(svg, ids, borders, u,v, legacy, open_v, motion)
                 if motion:
-                    motion.record(c,svg,start)
+                    motion.record(c,svg,start,ids)
 
 
 def fits(w,h):

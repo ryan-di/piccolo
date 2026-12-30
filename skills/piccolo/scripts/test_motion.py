@@ -105,6 +105,72 @@ class Motion(unittest.TestCase):
         route = '100x60\nl.x:10,30 90,30 10,30\n!play 2\n!flow 0 1 x'
         self.assertEqual(parse(route).find('.//{*}circle').get('r'),'6')
 
+
+    def test_pose_draw_and_travel(self):
+        src="""500x310
+g.frame 100,20 140x80
+ box.inner 0,0 140x80 blue:Part
+g.arc 30,130 150x50
+ path ~364872,3:M0 46Q75 -30 150 46
+a.arrow:220,130 280,130 280,200
+l.rail line=sketch:30,240 290,240 380,250
+box.car 380,250c 74x40 blue:Car
+"""
+        play="""!play 6 2
+!pose 0 inner 2,4
+!pose 0 frame -80,-10 20 .6 .5
+!pose .8 inner
+!pose 1 frame
+!focus 1 .8 inner
+!draw .2 1 arc arrow rail
+!flow 1.3 2 rail>car
+!flow 2 2 arrow
+"""
+        for style in STYLES:
+            if style=='pencil':
+                continue
+            with self.subTest(style=style):
+                self.assertEqual(compile_scene(src,style),compile_scene(src+play,style,animate=False))
+                doc=compile_scene(src+play,style)
+                self.assertEqual(doc,compile_scene(src+play,style))
+                tree=ET.fromstring(doc)
+                parent=tree.find("*[@data-target='frame']")
+                self.assertIsNotNone(parent.find("*[@data-target='inner']"))
+                self.assertIn('transform-origin:170.0px 60.0px',doc)
+                self.assertIn('ease-in-out 2',doc)
+                self.assertIn('offset-anchor:380.0px 250.0px',doc)
+                self.assertEqual(len(tree.findall('.//{*}circle')),1)
+                self.assertGreaterEqual(len(tree.findall("*[@pathLength='1']")),3)
+                self.assertEqual(doc.count('@keyframes pc6{'),1)
+
+    def test_pose_alone(self):
+        prefix=SCENE+'!play 4\n'
+        doc=compile_scene(prefix+'!pose 1 x -12,20 25 .8 .25\n!pose 2 x')
+        self.assertIn('translate(-12px,20px) rotate(25deg) scale(0.8);opacity:0.25',doc)
+        self.assertNotIn('opacity:0.25',compile_scene(prefix+'!pose 1 x -12,20 25 .8 .25\n!pose 2 x',animate=False))
+
+    def test_pose_errors(self):
+        prefix=SCENE+"""box.car 440,210c 80x34:Car
+g.paths 5,5 100x50
+ path ~333,2:M0 0L90 1M0 3L90 8
+l.dash ~333,2,8:10,280 160,300
+!play 4
+"""
+        bad=['!pose 0 x '+v+'\n!pose 1 x' for v in ('3','0,','NaN,0','1e2,0','0,0 2deg','0,0 5 1 2',
+            '0,0 0 0','0,0 0 9','0,0 1441','18000,0','0,0 0 1 .22;','0,0 1 .1 0 extra','3,4,5')]
+        bad+=['!pose 0 x 10,4','!pose 1 x 10,10\n!pose 1.1 x','!pose 2 x 0,1\n!pose 1 x',
+              '!pose 1 unknown 0,1\n!pose 2 unknown','!pose 0 x 10,2\n!pose 5 x',
+              '!draw 1 1 x','!draw 1 1 dash','!draw 1 1 paths','!draw 0 1 link\n!draw 1 1 link',
+              '!draw 1 1 link\n!flow 1 1 link','!flow 0 1 rail>unknown','!flow 1 2 rail>x',
+              '!flow 1 2 rail>','!flow 1 2 link>car','!flow 1 1 rail>car\n!flow 2 1 rail>car',
+              '!flow 1 1 rail>car\n!pose 0 rail 0,1\n!pose 1 rail',
+              '!flow 1 1 rail>car\n!pose 0 car 0,1\n!pose 1 car',
+              '!pose 0 stack 10,10\n!pose 3 stack\n!focus 1 1 x']
+        for cue in bad:
+            for animate in (True,False):
+                with self.subTest(cue=cue,animate=animate),self.assertRaisesRegex(ValueError,r'line \d+:'):
+                    compile_scene(prefix+cue,animate=animate)
+
     def test_bounds_and_literal_text(self):
         src='320x160\nt.x 20,10:!show 1 2 & 3\n'
         self.assertNotIn('<style',compile_scene(src))
