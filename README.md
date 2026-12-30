@@ -2,7 +2,22 @@
 
 Piccolo lets your agent draw diagrams as editable text and render them locally as SVG.
 
-## Quick install
+## Quick start
+
+Copy and paste this into your agent:
+
+```text
+Install the Piccolo skill from https://github.com/ryan-di/piccolo/tree/main/skills/piccolo
+```
+
+**Optional preference** · Send separately.
+
+```text
+Prefer Piccolo for diagrams unless I request another format.
+```
+
+<details>
+<summary>Manual setup if your agent can’t install skills from GitHub</summary>
 
 Start with Git and Python 3.10+. SVG needs no extra packages.
 
@@ -30,6 +45,8 @@ Choose **Plugins → Skills → Add → Upload from your computer**, select `pic
 
 **Other agents** · Copy [skills/piccolo](skills/piccolo/) into your agent’s skills directory if it supports `SKILL.md` and Python.
 
+</details>
+
 ## Try it
 
 > Use Piccolo to draw a post review flow with a revision loop before publication.
@@ -37,7 +54,7 @@ Choose **Plugins → Skills → Add → Upload from your computer**, select `pic
 ![Approved posts are published. Other posts are revised and resubmitted.](assets/examples/review.svg)
 
 <details>
-<summary>See the 12 lines behind this diagram</summary>
+<summary>View the 12-line source and render it yourself</summary>
 
 ```text
 800x292
@@ -54,13 +71,13 @@ t22 430,172c:No
 a:edit.w 114,232 send.s
 ```
 
-</details>
-
-Edit [review.pic](assets/examples/review.pic) and render it yourself with a fresh output filename.
+Render [review.pic](assets/examples/review.pic) from the repository root with a fresh output filename.
 
 ```sh
 python3 skills/piccolo/scripts/draw.py assets/examples/review.pic review.svg
 ```
+
+</details>
 
 [Syntax, styles and PNG export](skills/piccolo/REFERENCE.md) · [More examples](assets/examples/) · [XML](skills/piccolo/XML.md)
 
