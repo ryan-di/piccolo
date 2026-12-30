@@ -10,6 +10,8 @@ python3 scripts/draw.py examples/wrap.pic wrap.svg
 
 Use Python 3.10+ and a fresh destination file. PNG additionally requires resvg-py 0.6.0. PNG renders at 2× directly from vectors. For 1× append `--scale 1` after the optional style. SVG keeps the authored size. Both the canvas and final raster must fit 8192px per side and 16 MP. For legacy XML, scripts/piccolo.py preserves the old interface and clean default. See XML.md for the full XML reference. draw.py reads either notation and defaults to board for both.
 
+See [visual direction](STYLE.md) for presentation and styling requests. For an [animated SVG](MOTION.md), append a timeline to .pic and use the same command. Pins resolve before playback. PNG and reduced motion show the final drawing.
+
 ## Curated presets
 
 Append a single lowercase name to the CLI command, for example `python3 scripts/draw.py examples/wrap.pic note.svg modern`. Skip the name for board. Use the same source to try different finishes. Fonts change line breaks and group sizes. Check labels, spacing and routes after switching.

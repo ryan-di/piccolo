@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- Add opt-in SVG animation to .pic drawings. Reveal groups, highlight shapes, trace strokes, move objects along fixed lines or animate their position, rotation, scale and opacity.
+- Keep the complete drawing for reduced motion and PNG. XML and the pencil preset remain static.
+- Add optional visual direction for presentations, illustrated explanations and screens. Existing presets and default styling stay the same.
+
 ## 0.4.2
 
 - Use `board` for the measured Patrick Hand style previously called `board2`. It remains the default in `draw.py` for both .pic and XML, including wrapped labels.

@@ -79,6 +79,10 @@ python3 skills/piccolo/scripts/draw.py assets/examples/review.pic review.svg
 
 </details>
 
+> Use a dark technical poster style. Animate the review loop, then show publication.
+
+Describe the [look](skills/piccolo/STYLE.md) you want. Open an [animated SVG](skills/piccolo/MOTION.md) in a supporting browser to play it. PNG shows the final drawing. [Animation example](skills/piccolo/examples/agent.pic)
+
 [Syntax, styles and PNG export](skills/piccolo/REFERENCE.md) · [More examples](assets/examples/) · [XML](skills/piccolo/XML.md)
 
 ## Notices

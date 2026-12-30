@@ -1,4 +1,4 @@
-# Motion preview
+# Animated SVG
 
 For animated SVG, append a timeline after a .pic drawing. Run the usual command with a fresh .svg destination. For example, save this as relay.pic and run `python3 scripts/draw.py relay.pic relay.svg`.
 
@@ -38,4 +38,4 @@ Use `!flow 1 2 rail>car` to send an existing object or group instead of a dot. D
 
 All times are in seconds from the start of each pass, with up to three decimal places. Cues last at least 0.2s and must finish within the pass. Place cues at the left margin. List IDs together for parallel action except on !pose. Finish revealing the target and its parents before highlighting it. Avoid overlapping cues for the same effect on one target. Count each pose or cue target toward a limit of 128. Leave time to read the final state.
 
-Open the standalone SVG in a browser that supports CSS motion paths. Prefer one play. Reload to replay, or let the host provide playback controls. Reduced motion, missing CSS support and PNG export show the complete drawing without transient marks. Attachment previews can be static. No script or network is needed. This prototype supports .pic timelines with all presets except pencil. XML and pencil drawings still render statically.
+Open the standalone SVG in a browser that supports CSS motion paths. Prefer one play. Reload to replay, or let the host provide playback controls. Reduced motion, missing CSS support and PNG export show the complete drawing without transient marks. Attachment previews can be static. No script or network is needed. Use .pic timelines with all presets except pencil. XML and pencil drawings stay static.
