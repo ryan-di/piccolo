@@ -181,7 +181,7 @@ def lettering(style):
     return run
 
 
-def paint(svg, preset, width, metrics=None):
+def paint(svg, preset, width, metrics=None, motion=None):
     pencil = preset=='pencil'
     graphite = preset=='graphite'
     pen = preset=='pen' or graphite
@@ -320,7 +320,7 @@ def paint(svg, preset, width, metrics=None):
 
     # One seed slot per wrapped label keeps unrelated strokes stable as it reflows.
     extra_lines = 0
-    for i,el in enumerate(src):
+    for i,el in enumerate(motion.track(src,svg) if motion else src):
         tag,a = el.tag,el.attrib
         if tag=='text':
             if a.pop('_continuation',None):
@@ -402,7 +402,7 @@ def paint(svg, preset, width, metrics=None):
             add(svg,'path',attrs,d=d,**{'stroke-width':str(thick*sw)})
 
 
-def apply_graphite(svg):
+def apply_graphite(svg,motion=None):
     from copy import deepcopy
     f=add(svg.find('defs'),'filter',{'id':'graphite','x':'-12%','y':'-12%','width':'124%','height':'124%',
                                     'color-interpolation-filters':'sRGB'})
@@ -423,7 +423,7 @@ def apply_graphite(svg):
                 el.set(k,'#'+f'{value:02x}'*3)
     items=list(svg)
     del svg[:]
-    for el in items:
+    for el in motion.track(items,svg) if motion else items:
         svg.append(el)
         if el.tag=='path' and el.get('stroke','none')!='none' and 'rotate(' not in el.get('transform',''):
             pencil=deepcopy(el)

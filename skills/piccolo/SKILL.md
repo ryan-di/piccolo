@@ -26,4 +26,4 @@ Keep nodes, arrows and meaningful group boundaries. Align peers. Skip decorative
 
 Keep source. Return SVG alone by default. Run `python3 scripts/draw.py input.pic new.svg` (Python 3.10+). Use .png on request or for a preview where SVG can't display inline (resvg-py==0.6.0, 2× by default, `--scale 1` for 1×). Fresh output only. Default board. Or append graphite, blueprint, modern or pencil. Inspect spacing and wrapping.
 
-As needed, see [paths and illustration](ART.md), [wireframes](UI.md), [layout and presets](REFERENCE.md) or [XML](XML.md).
+As needed, see [animated SVG](MOTION.md), [paths and illustration](ART.md), [wireframes](UI.md), [layout and presets](REFERENCE.md) or [XML](XML.md).

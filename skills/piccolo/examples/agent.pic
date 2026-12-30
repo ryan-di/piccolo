@@ -1,0 +1,48 @@
+960x564
+g 40,28 62x62
+ path ~214773,3:M7 35V29C7 -3 54 -4 54 29V35
+ path +dbeafe ~214773,3:M14 27Q18 28 18 34L18 46Q18 52 12 51Q3 50 3 41V35Q4 29 14 27Z M47 27Q43 27 43 34V46Q43 52 49 51Q58 50 58 41V35Q57 29 47 27Z
+b39 126,28:Can I return my headphones?
+t23 128,85 #576980:The agent checks two facts before answering.
+g.plan 44,232 192x108
+ box.agent 0,0 192x108 +e8f2ff ~28598e,2 r18
+ b30 96,36c #204f84:Agent
+ t22 96,75c:Plan the checks
+g.order 350,150 260x104
+ box.receipt 0,0 260x104 +f8fafc ~64778c,2 r14
+ path ~436284,2:M25 32L30 36L35 32L40 36L46 32L51 36L56 32V73L51 69L46 73L40 69L35 73L30 69L25 73Z M32 46H49 M32 54H43 M32 61H49
+ b26 79,14:Order history
+ t23.bought 80,54 #384f6a:12 days ago
+g.policy 350,318 260x104
+ box.terms 0,0 260x104 +f8fafc ~64778c,2 r14
+ path ~436284,2:M23 33Q32 29 41 35Q49 29 59 33V70Q49 67 41 73Q33 67 23 70Z M41 35V73 M28 44L36 45 M46 45L54 43 M28 52L36 54 M46 54L54 51
+ b26 79,14:Return policy
+ t23.window 80,54 #384f6a:30-day window
+g.check 724,232 192x108
+ box.compare 0,0 192x108 +e8f2ff ~28598e,2 r18
+ b28 96,36c #204f84:Compare
+ t23.math 96,75c:12 < 30 days
+a.buy ~506986,2 via=x:agent.e30 receipt.w
+a.read ~506986,2 via=x:agent.e70 terms.w
+a.age ~506986,2 via=x:receipt.e compare.w30
+a.limit ~506986,2 via=x:terms.e compare.w70
+g.answer 44,466 872x72
+ box.result 0,0 872x72 +edf5ff ~28598e,2 r18
+ path ~1f5899,4:M27 37L37 47L55 24
+ b26 78,19 #204f84:Yes. You still have 18 days to return them.
+a.send ~28598e,2:compare.s 820,461
+!play 10 1 #2978d3
+!show 0 .55 plan
+!focus .6 1.2 agent
+!show .8 .6 buy read
+!show 1.25 .55 order policy
+!flow 1.8 1.3 buy read
+!show 2.95 .5 bought window
+!focus 3 1.45 receipt terms
+!show 3.6 .6 age limit check
+!flow 4.3 1.35 age limit
+!show 5.45 .5 math
+!focus 5.5 1.3 compare
+!show 6 .5 send
+!flow 6.6 1.1 send
+!show 7.4 .6 answer

@@ -390,7 +390,7 @@ class Node:
             needed = max(needed, 2*(self.pad + max(-offset-top, offset+bottom)))
         return needed, estimated
 
-    def paint(self, svg, ids, borders, x, y, legacy=None, open_v=False):
+    def paint(self, svg, ids, borders, x, y, legacy=None, open_v=False, motion=None):
         t, a = self.tag, self.a
         w,h = self.wh
         name = a.get('id')
@@ -542,14 +542,17 @@ class Node:
                     check(len(parts)<=1,'use at="target [dx,dy] [pin]"')
                     m,n = pin(parts[0] if parts else 'nw',*c.wh)
                     u,v = u+dx-m,v+dy-n
-                c.paint(svg, ids, borders, u,v, legacy, open_v)
+                start = len(svg)
+                c.paint(svg, ids, borders, u,v, legacy, open_v, motion)
+                if motion:
+                    motion.record(c,svg,start)
 
 
 def fits(w,h):
     return 0<w<=8192 and 0<h<=8192 and w*h<=16000000
 
 
-def render(data, style='clean', *, lines=None):
+def render(data, style='clean', *, lines=None, motion=None, animate=True):
     check(len(data.encode())<=262144 and '<!' not in data and '<?' not in data and '\0' not in data,
           'use plain XML up to 256 KiB, no DTD, comments, declarations or processing instructions')
     check(style in STYLES, f'unknown style {style!r}, choose ' + ', '.join(STYLES))
@@ -604,18 +607,20 @@ def render(data, style='clean', *, lines=None):
                      viewBox=f'0 0 {w} {h}', **{'xml:space':'preserve','font-family':'Liberation Sans, Arial, DejaVu Sans, sans-serif',
                                                'stroke-linejoin':'round','stroke-linecap':'round'})
     with located(locations[root]):
-        tree.paint(svg,{},{},0,0,legacy,style=='board')
+        tree.paint(svg,{},{},0,0,legacy,style=='board',motion)
     if style != 'clean':
-        paint(svg, style, width, metrics)
+        paint(svg, style, width, metrics, motion)
         if style=='pencil':
             from pencil import finish
             finish(svg, validate_path)
         if style=='graphite':
             from sketch import apply_graphite
-            apply_graphite(svg)
+            apply_graphite(svg,motion)
     # Keep resolved connectors out of the theme's shape and brush passes.
     for el in svg.iter('_line'):
         el.tag = 'path'
+    if motion:
+        motion.finish(svg,animate)
     return ET.tostring(svg,encoding='unicode')
 
 

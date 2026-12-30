@@ -82,18 +82,22 @@ def scene(src, *, lines=None, style='board'):
     check(root is not None,'missing root')
     return ET.tostring(root,encoding='unicode')
 
-def compile_scene(src,style='board'):
+def compile_scene(src,style='board',*,animate=True):
     if src.lstrip().startswith('<'):
         return render(src,style)
+    motion = None
+    if re.search(r'(?:^|[\r\n])!',src):
+        from motion import parse
+        src,motion = parse(src,style)
     lines=[]
     xml=scene(src,lines=lines,style=style)
-    return render(xml,style,lines=lines)
+    return render(xml,style,lines=lines,motion=motion,animate=animate)
 
 def main():
     try:
         src,out,style,scale=options(sys.argv,'board')
         check(out.suffix in ('.png','.svg') and not out.exists(),'use a fresh .svg or .png path')
-        with src.open('rb') as f:svg=compile_scene(f.read(262145).decode(),style)
+        with src.open('rb') as f:svg=compile_scene(f.read(262145).decode(),style,animate=out.suffix=='.svg')
         if out.suffix=='.png':
             outlined=all(' opacity="0"' in t for t in re.findall(r'<text\b[^>]*>',svg))
             result=png_bytes(svg,scale,skip_system_fonts=outlined)
