@@ -5,7 +5,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]/'skills/piccolo'
-MEMBERS = ['SKILL.md','REFERENCE.md','XML.md','ART.md','UI.md','STYLE.md','MOTION.md','agents/openai.yaml',
+MEMBERS = ['LICENSE','NOTICE','SKILL.md','REFERENCE.md','XML.md','ART.md','UI.md','STYLE.md','MOTION.md','agents/openai.yaml',
            'assets/OFL.txt','examples/flow.xml','examples/parcel.pic','examples/trail.xml','examples/wrap.pic']
 MEMBERS += ['assets/'+f+'.z' for f in ('pen','board','mono','heavy','sans')]
 MEMBERS += ['scripts/'+f+'.py' for f in ('draw','piccolo','pencil','presets','sketch','motion')]

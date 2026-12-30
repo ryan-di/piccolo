@@ -85,8 +85,10 @@ Describe the [look](skills/piccolo/STYLE.md) you want. Open an [animated SVG](sk
 
 [Syntax, styles and PNG export](skills/piccolo/REFERENCE.md) · [More examples](assets/examples/) · [XML](skills/piccolo/XML.md)
 
-## Notices
+## License
 
-Piccolo uses modified font outlines from [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand) (Pen), [Architects Daughter](https://github.com/google/fonts/tree/main/ofl/architectsdaughter) (Board), DM Sans Regular and Bold (Sans), and DM Mono Regular (Mono). See [copyright notices and SIL OFL 1.1](skills/piccolo/assets/OFL.txt).
+Piccolo’s original code and documentation are licensed under the [MIT License](LICENSE). The bundled font outlines remain under the SIL Open Font License 1.1; see the [skill notices](skills/piccolo/NOTICE).
 
-[Python](https://docs.python.org/3/license.html) and optional [resvg-py 0.6.0](https://pypi.org/project/resvg-py/0.6.0/) (MIT) are provided separately. This distribution includes no separate software license for Piccolo’s original code.
+Piccolo uses modified font outlines from [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand) (Board and Pen), [Architects Daughter](https://github.com/google/fonts/tree/main/ofl/architectsdaughter) (Graphite), DM Sans Regular and Bold (Sans), and DM Mono Regular (Mono). See [copyright notices and SIL OFL 1.1](skills/piccolo/assets/OFL.txt).
+
+[Python](https://docs.python.org/3/license.html) and optional [resvg-py 0.6.0](https://pypi.org/project/resvg-py/0.6.0/) (MIT) are provided separately.
